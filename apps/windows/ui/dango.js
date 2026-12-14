@@ -157,6 +157,9 @@ const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() ==
 
 /// A job's state in the office and the roster (theme.swift officeStatus).
 function officeStatus(o, m, now = nowMs()) {
+  if (m?.parallel && o.working && !m.parallel.sessions.some((s) => s.job === o.id && (s.waiting || s.until > now))) {
+    return now - o.since > 60 * 60000 ? "sleeping" : "idle";
+  }
   if (o.status && (o.status !== "happy" || !o.status_since || now - o.status_since < 30 * 60000)) return o.status;
   if (o.working) return "working";
   if (!(o.since > 0) || !sameDay(new Date(o.since), new Date(now))) return "off";
@@ -174,7 +177,7 @@ const blinking = (s, t) => ["working", "idle", "waiting", "fuming", "off"].inclu
 /// The design's role for each job it has drawn; every other job is the plain 团子.
 const PACK_ROLES = { designer: "R02", video: "R03", data: "R04", writer: "R05", swe: "R06", ops: "R07", pm: "R08", qa: "R09", research: "R11",
   musician: "R01", trainer: "R12", doctor: "R13", lawyer: "R14", architect: "R15", chef: "R16", counselor: "R17",
-  fin: "R18", web: "R19", entry: "R20", scientist: "R21" };
+  quant: "R18", fin: "R18", web: "R19", entry: "R20", scientist: "R21" };
 
 /// The eyes for a state, as the pack's taskVisuals pair them.
 function packEyes(s) {
@@ -262,7 +265,7 @@ function drawPackDango(ctx, body, role, status, dark, opts = {}) {
   }
   const acc = l.accessory ? part(l.accessory) : null;
   const accRect = ready(acc) ? fit(acc.naturalWidth, acc.naturalHeight, l.acc) : null;
-  const eid = packEyes(status), eyes = part(eid);
+  const eid = opts.eyes || packEyes(status), eyes = part(eid);
   if (ready(eyes)) {
     const holes = LAYOUT.accessoryHoles && LAYOUT.accessoryHoles[l.accessory];
     const parts = LAYOUT.eyeParts && LAYOUT.eyeParts[eid];
@@ -278,12 +281,12 @@ function drawPackDango(ctx, body, role, status, dark, opts = {}) {
     }
   }
   if (accRect) draw(acc, null, accRect);
-  drawPose(ctx, opts.pose || status, role, l, body, dark, !!opts.atDesk, opts.t || 0);
+  drawPose(ctx, opts.pose || status, role, l, body, dark, !!opts.atDesk, opts.t || 0, opts.load || 0);
 }
 
 /// Paws and props in a state, the way the website's 团子 have them; the same
 /// shapes as theme.swift `drawPose` (in the layout's units, y down).
-function drawPose(ctx, status, role, l, body, dark, atDesk, t) {
+function drawPose(ctx, status, role, l, body, dark, atDesk, t, load) {
   const k = body.w / l.body.w, W = l.body.w, H = l.body.h;
   const pt = (fx, fy) => [l.body.x + fx * W, l.body.y + fy * H];
   const fur = dark ? "#ECECEE" : "#211F1D", rim = dark ? "#1D1D1E" : "#030303", gloss = dark ? "#FFFFFF" : "#5A5853";
@@ -359,8 +362,9 @@ function drawPose(ctx, status, role, l, body, dark, atDesk, t) {
           const [x, y] = pt(0.105 + i * 0.066, 0.872 + row * 0.052);
           roundRect(x, y, 0.05 * W, 0.034 * H, 0.008 * W, "#D6D9DE", 0);
         }
-      paw(0.3, 0.84, 0.15);
-      paw(0.7, 0.84, 0.15);
+      const strike = load ? Math.sin(t * (10 + Math.min(5, load) * 7)) : 0;
+      paw(0.3, 0.84 - 0.085 * Math.max(0, strike), 0.15, 8 * strike);
+      paw(0.7, 0.84 + 0.085 * Math.min(0, strike), 0.15, -8 * strike);
     }
   } else if (status === "happy") {
     const swing = 14 * Math.sin((t / 0.9) * 2 * Math.PI);
@@ -400,7 +404,35 @@ function drawFittedDango(ctx, box, role, status, dark, opts = {}) {
 }
 
 /// A job's 团子 fitted into `box` (the corner pet, the roster).
-const themeDango = (ctx, box, job, status, dark, opts) => drawFittedDango(ctx, box, PACK_ROLES[job], status, dark, opts);
+function themeDango(ctx, box, job, status, dark, opts) {
+  drawFittedDango(ctx, box, PACK_ROLES[job], status, dark, opts);
+  if (job === "quant") drawQuantPin(ctx, box);
+}
+
+function drawQuantPin(ctx, box) {
+  // A small chart pin distinguishes the quant from the market analyst.
+  ctx.save();
+  ctx.translate(box.x + box.w * .22, box.y + box.h * .26);
+  const scale = Math.min(box.w,box.h) / 74;
+  ctx.scale(scale,scale);
+  ctx.fillStyle = "#4c36a5";
+  ctx.strokeStyle = "#efe8ff";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(-11,-8,22,16,4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#70ffd7";
+  ctx.beginPath();
+  ctx.moveTo(-7,4);
+  ctx.lineTo(-2,-1);
+  ctx.lineTo(2,2);
+  ctx.lineTo(7,-4);
+  ctx.stroke();
+  ctx.restore();
+}
 
 // --- Motion and the little things around a 团子 (tokens.json motion) -------
 

@@ -75,7 +75,28 @@ impl Price {
 pub struct PriceTable {
     pub source: String,
     pub as_of: String,
+    #[serde(default)]
+    pub default_model: String,
     pub model: Vec<Price>,
+}
+
+// Keep the family on both sides of the version (gpt-6.3-astra,
+// claude-opus-5-5, deepseek-v4-pro). Compare numbers, not strings.
+fn version(id: &str) -> Option<((&str, &str), Vec<u32>)> {
+    let start = id.find(|c: char| c.is_ascii_digit())?;
+    let (prefix, rest) = id.split_at(start);
+    let mut numbers = Vec::new();
+    let mut tail = rest;
+    loop {
+        let end = tail.find(|c: char| !c.is_ascii_digit()).unwrap_or(tail.len());
+        numbers.push(tail[..end].parse().ok()?);
+        tail = &tail[end..];
+        if !tail.starts_with(['.', '-']) || !tail.as_bytes().get(1).is_some_and(u8::is_ascii_digit) {
+            break;
+        }
+        tail = &tail[1..];
+    }
+    Some(((prefix, tail), numbers))
 }
 
 impl PriceTable {
@@ -92,16 +113,43 @@ impl PriceTable {
         self.model.iter().find(|p| p.id == model)
     }
 
-    /// Cost of tokens by model, and the tokens of models without a price.
-    pub fn cost(&self, by_model: &BTreeMap<String, Tokens>) -> (f64, u64) {
-        let (mut usd, mut unpriced) = (0.0, 0);
-        for (m, t) in by_model {
-            match self.get(m) {
-                Some(p) => usd += p.cost(t),
-                None => unpriced += t.total(),
+    // Exact model first, then the closest earlier version of the same
+    // family. Resolve the context tier only after selecting the version.
+    pub fn resolve(&self, key: &str) -> Option<&Price> {
+        if let Some(p) = self.get(key) {
+            return Some(p);
+        }
+        let model = key.strip_suffix("@fast").unwrap_or(key);
+        let base = model.strip_suffix("@long").unwrap_or(model);
+        let price = self.get(base).or_else(|| {
+            let (family, target) = version(base)?;
+            self.model.iter().filter_map(|p| {
+                let (candidate, v) = version(&p.id)?;
+                (candidate == family && v < target).then_some((v, p))
+            }).max_by(|a, b| a.0.cmp(&b.0)).map(|(_, p)| p)
+        }).or_else(|| self.get(&self.default_model))?;
+        if model != base {
+            if let Some(long) = self.get(&format!("{}@long", price.id)) {
+                return Some(long);
             }
         }
-        (usd, unpriced)
+        Some(price)
+    }
+
+    /// Total estimated dollars and the number of tokens using fallback prices.
+    pub fn cost(&self, by_model: &BTreeMap<String, Tokens>) -> (f64, u64) {
+        let (mut usd, mut estimated) = (0.0, 0);
+        for (m, t) in by_model {
+            if let Some(p) = self.resolve(m) {
+                usd += p.cost(t);
+                if p.id != *m {
+                    estimated += t.total();
+                }
+            } else {
+                estimated += t.total();
+            }
+        }
+        (usd, estimated)
     }
 }
 
@@ -153,12 +201,27 @@ mod tests {
     }
 
     #[test]
-    fn unknown_models_are_counted_not_priced() {
+    fn exact_previous_and_default_rates() {
+        let p = PriceTable::builtin();
+        for (model, expected) in [
+            ("gpt-6.2-astra", "gpt-6.2-astra"),
+            ("gpt-6.1-astra", "gpt-6-astra"),
+            ("gpt-6.10-astra", "gpt-6.3-astra"),
+            ("gpt-7-astra@long", "gpt-6.3-astra@long"),
+            ("gpt-6.3-sol", "gpt-6.2-sol"),
+            ("claude-opus-5-6", "claude-opus-5-5"),
+            ("unknown@long", "gpt-6.2-sol@long"),
+            ("codex-auto-review", "gpt-6.2-sol"),
+        ] {
+            assert_eq!(p.resolve(model).unwrap().id, expected);
+        }
+        let cost = p.get("gpt-6.3-astra").unwrap().cost(&t(1_000_000, 0, 0, 1_000_000, 1_000_000));
+        assert!((cost - 48.4).abs() < 1e-9);
         let by: BTreeMap<String, Tokens> =
             [("claude-opus-5-5".to_string(), t(0, 0, 0, 0, 1_000_000)), ("codex-auto-review".to_string(), t(500, 0, 0, 0, 0))].into();
-        let (usd, unpriced) = PriceTable::builtin().cost(&by);
-        assert!((usd - 20.0).abs() < 1e-9);
-        assert_eq!(unpriced, 500);
+        let (usd, estimated) = PriceTable::builtin().cost(&by);
+        assert!((usd - 20.001).abs() < 1e-9);
+        assert_eq!(estimated, 500);
     }
 
     #[test]

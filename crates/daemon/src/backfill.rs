@@ -65,6 +65,10 @@ fn prompt_text(e: &Value) -> Option<String> {
         _ => return None,
     };
     let t = text.trim_start();
+    // Ignore the synthetic user message from a failed Claude /usage poll.
+    if t.trim_end() == "Unknown skill: usage" {
+        return None;
+    }
     if t.is_empty() || t.starts_with('<') || t.starts_with("[Request interrupted") || t.starts_with("Caveat:") {
         return None;
     }
@@ -566,6 +570,8 @@ mod tests {
         let p = |v: Value| prompt_text(&v);
         assert!(p(json!({ "message": { "content": "Add a login page" } })).is_some());
         assert!(p(json!({ "message": { "content": "<command-name>/clear</command-name>" } })).is_none());
+        assert!(p(json!({ "message": { "content": "Unknown skill: usage" } })).is_none());
+        assert!(p(json!({ "message": { "content": "Unknown skill: usage — why?" } })).is_some());
         assert!(p(json!({ "isMeta": true, "message": { "content": "x" } })).is_none());
         assert!(p(json!({ "message": { "content": [{ "type": "tool_result", "content": "ok" }] } })).is_none());
         assert!(p(json!({ "message": { "content": [{ "type": "text", "text": "fix it" }] } })).is_some());

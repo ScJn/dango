@@ -22,4 +22,4 @@ libc = "0.2"
 # AF_UNIX sockets on Windows 10 1803+, the same protocol as on macOS.
 uds_windows = "1.2.1"
 # Whether a Claude Code process is still running (claude_tail.rs).
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Security", "Win32_System_JobObjects"] }

@@ -33,17 +33,20 @@ pub struct CodexTail {
     files: HashMap<PathBuf, (u64, Rollout)>,
     /// When every day's folder was last looked through.
     walked: Option<Instant>,
+    /// Reuse changed paths for the local work index.
+    pub(crate) changed: Vec<PathBuf>,
 }
 
 impl CodexTail {
     pub fn new(codex_dir: &Path) -> CodexTail {
-        CodexTail { sessions: codex_dir.join("sessions"), files: HashMap::new(), walked: None }
+        CodexTail { sessions: codex_dir.join("sessions"), files: HashMap::new(), walked: None, changed: Vec::new() }
     }
 
     /// The events in every line Codex has finished writing since the last
     /// poll, oldest first. The first poll reads recent files from the top;
     /// what was already counted comes back with the same ids and is ignored.
     pub fn poll(&mut self, paths: &Paths, now_ms: i64) -> Vec<Event> {
+        self.changed.clear();
         let horizon = SystemTime::now() - RECENT;
         let recent = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).is_ok_and(|t| t >= horizon);
         // Rollouts are filed by the day they started (local time): the last
@@ -81,6 +84,7 @@ impl CodexTail {
                             out.extend(r.line(s, i64::MAX, paths));
                         }
                     }
+                    self.changed.push(path.clone());
                     *offset += last as u64 + 1;
                 }
             }

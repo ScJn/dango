@@ -145,6 +145,10 @@ pub fn run(paths: &Paths) -> Result<()> {
             eprintln!("dango daemon: history import failed: {e}");
         }
     }
+    #[cfg(windows)]
+    crate::topics::auto::spawn(paths.clone());
+    let mut profiles = crate::worklog::Index::default();
+    let mut last_scan: Option<std::time::Instant> = None;
     let mut codex = crate::codex_tail::CodexTail::new(&codex_dir);
     let mut dsh = crate::dsh::DshTail::new(&dsh_dir);
     let mut wb = crate::workbuddy::WbTail::new(&home);
@@ -171,6 +175,23 @@ pub fn run(paths: &Paths) -> Result<()> {
         if tick % CODEX_EVERY == 0 {
             let on = shared.lock().unwrap_or_else(|e| e.into_inner()).cfg.sources.codex;
             let events = if on { codex.poll(paths, now_ms()) } else { Vec::new() };
+            let scan = last_scan.is_none_or(|at| at.elapsed().as_secs() > 6 * 3600);
+            if on && (scan || !codex.changed.is_empty() || tick % 120 == 0) {
+                if scan {
+                    profiles.scan(&codex_dir);
+                    last_scan = Some(std::time::Instant::now());
+                } else {
+                    profiles.update(&codex.changed);
+                }
+                let p = shared.lock().unwrap_or_else(|e| e.into_inner());
+                match profiles.save(&p.conn) {
+                    Ok(n) if n > 0 && (events.is_empty() || scan) => {
+                        let _ = widget::write(paths, &p.conn, p.tz, &p.cfg, now_ms());
+                    }
+                    Err(e) => eprintln!("dango daemon: work index failed: {e}"),
+                    _ => {}
+                }
+            }
             if !events.is_empty() {
                 let mut p = shared.lock().unwrap_or_else(|e| e.into_inner());
                 if let Err(e) = take_followed(&mut p, paths, &events) {

@@ -164,7 +164,7 @@ fn dsh(dsh_dir: &Path, sid: &str, turns: &[&Pending], out: &mut [BTreeMap<String
 /// WorkBuddy: each model step's first item carries the step's usage
 /// (`providerData.rawUsage`, OpenAI-style, with the cache hits apart). Its
 /// model is WorkBuddy's own routing ("Auto"), which has no published per-token
-/// price: the tokens count, unpriced.
+/// price, so the configured fallback estimates its cost.
 fn workbuddy(root: &Path, sid: &str, turns: &[&Pending], out: &mut [BTreeMap<String, Tokens>]) {
     let Some(path) = crate::workbuddy::session_file(root, sid) else { return };
     for line in lines(&path).filter(|l| l.contains("rawUsage")) {

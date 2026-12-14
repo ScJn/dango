@@ -64,11 +64,198 @@ function pillText() {
   return null;
 }
 
+// Same occupation shares a keyboard. Pressure is local to that keyboard,
+// so a busy developer doesn't make the analyst next door panic.
+const heat = (n) => ["", "#61e9be", "#72d9ff", "#ffce54", "#ff914c", "#ff5b5b"][Math.min(5, n)];
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let hitKey = "", layout = null, previous = null, nextLayout = 0;
+
+function petLayout(m, now) {
+  if (m === previous && now < nextLayout) return layout;
+  previous = m;
+  const team = liveTeam(m, now);
+  const count = team.groups.length;
+  // Keep every role legible. More than eight jobs share rotating pages.
+  const page = count > 8 ? Math.floor(now / 6000) % Math.ceil(count / 8) : 0;
+  const groups = team.groups.slice(page * 8, page * 8 + 8);
+  const n = groups.length, cols = n <= 3 ? n : Math.ceil(n / 2);
+  const actors = groups.map((g, i) => {
+    const row = Math.floor(i / cols), k = Math.min(cols, n - row * cols);
+    const w = n === 1 ? 88 : n === 2 ? 81 : n === 3 ? 65 : 45;
+    const h = n <= 3 ? w * .89 : 41;
+    const x = W / 2 + (i % cols - (k - 1) / 2) * Math.min(w + 16, 220 / k);
+    const bottom = n > 3 ? 74 + row * 53 : 123 - (n === 3 && i !== 1 ? 6 : 0);
+    return { ...g, x, box: { x: x - w / 2, y: bottom - h, w, h } };
+  });
+  const boxes = actors.length ? actors.map(({ box: b }) => [b.x - 3, b.y - 6, b.w + 6, b.h + 16]) : [[BOX.x, BOX.y, BOX.w, BOX.h]];
+  if (actors.length) boxes.push([W / 2 - 46, 0, 92, 26]);
+  const key = JSON.stringify(boxes);
+  if (hitKey !== key) {
+    hitKey = key;
+    invoke("pet_hits", { boxes }).catch(() => { hitKey = ""; });
+  }
+  nextLayout = Math.min(count > 8 ? (Math.floor(now / 6000) + 1) * 6000 : Infinity, ...team.running.map((s) => s.until));
+  layout = { ...team, actors };
+  return layout;
+}
+
+function rounded(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
+
+// A small terminal for each concurrent line, with packets travelling
+// between its screen and the keyboard.
+function terminals(g, t) {
+  const n = g.lanes.length;
+  if (n < 2) return;
+  const visible = Math.min(n, 6);
+  for (let i = 0; i < visible; i++) {
+    const side = i % 2 ? 1 : -1, row = Math.floor(i / 2);
+    const rows = Math.ceil((visible - i % 2) / 2);
+    const x = 115 + side * (81 + 5 * (row % 2));
+    const y = 79 + (row - (rows - 1) / 2) * 35 + 2 * Math.sin(t * 3 + i);
+    const color = laneColor(g.lanes[i]);
+    const p = (t * (.64 + n * .05) + i * .38) % 1;
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x, 115, 115, 115);
+    ctx.stroke();
+    rounded(x + (115 - x) * p * p - 2, 113 + (y - 115) * (1 - p) ** 2, 5, 5, 3, "#fff", color);
+    ctx.translate(x, y);
+    ctx.rotate(side * .095);
+    rounded(-20, -13, 40, 27, 6, "#1d2332", "#0c1422");
+    rounded(-19, -12, 38, 6, [5, 5, 0, 0], color);
+    for (let k = 0; k < 3; k++) rounded(-16 + k * 4, -10, 2, 2, 1, "#fff");
+    if (i === 5 && n > 6) {
+      ctx.font = "bold 12px " + MONO;
+      ctx.fillStyle = "white";
+      ctx.fillText("+" + (n - 5), -10, 8);
+    } else {
+      for (let k = 0; k < 3; k++) {
+        const length = 9 + ((k * 7 + i * 3 + Math.floor(t * 6)) % 14);
+        rounded(-14 + (k % 2) * 4, -2 + k * 5, length, 2, 1, k === 0 ? "#fff" : color);
+      }
+    }
+    ctx.restore();
+  }
+}
+
+function actor(g, time, dark, multiple) {
+  const n = g.lanes.length, load = Math.min(5, n), b = g.box;
+  const speed = 3 + 1.85 * load, beat = Math.sin(time * speed);
+  const color = heat(n);
+  ctx.save();
+  ctx.translate(g.x, b.y + b.h);
+  ctx.scale(b.w / 84, b.h / 74);
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 37, 6, 0, 0, 2 * Math.PI);
+  ctx.fillStyle = "rgba(17,24,38,.23)";
+  ctx.fill();
+  if (n >= 3) {
+    // Flare behind the character. Deliberately no fullscreen flashes.
+    const glow = ctx.createRadialGradient(0,-34,18,0,-34,55);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, color + "00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(-56,-90,112,105);
+    for (let i = 0; i < load - 2; i++) {
+      const side = i % 2 ? 1 : -1;
+      const p = (time * 1.6 + .36 * i) % 1;
+      ctx.save();
+      ctx.translate(side * (34 + 11 * p), -45 - 35 * p);
+      ctx.rotate(side * .4);
+      ctx.globalAlpha = Math.sin(p * Math.PI);
+      ctx.fillStyle = "#ffca46";
+      ctx.strokeStyle = "#922e13";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (const [x,y] of [[0,-9],[-6,1],[-1,1],[-2,9],[6,-2],[1,-2],[5,-9]]) ctx.lineTo(x,y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.save();
+  ctx.translate(beat * (load - 1) * .9, -(1 + beat) * (1 + .35 * load));
+  ctx.rotate((load - 1) * .027 * Math.cos(time * speed * .6));
+  const eyes = ["", "E01", "E02", "E07", "E10", "E12"][load];
+  const look = load === 3 && beat > .25 ? "E05" : eyes;
+  themeDango(ctx, { x: -42, y: -74, w: 84, h: 74 }, g.job, n >= 4 ? "fuming" : "working", dark,
+    { eyes: blinking("working", time) ? "E09" : look, pose: "working", load: calm.matches ? 0 : load, t: time });
+  if (n >= 3) {
+    const p = (time * 1.6) % 1;
+    ctx.translate(34, -55 + p * 18);
+    ctx.rotate(.24);
+    ctx.beginPath();
+    ctx.moveTo(0,-9);
+    ctx.bezierCurveTo(2,-4,9,5,0,6);
+    ctx.bezierCurveTo(-9,5,-2,-4,0,-9);
+    ctx.fillStyle = "#65d8ff";
+    ctx.fill();
+    ctx.strokeStyle = "#184563";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    rounded(-2,0,2,3,1,"white");
+  }
+  ctx.restore();
+  ctx.restore();
+  if (!multiple) return;
+  // Separate, legible counters even when several jobs wear similar hats.
+  const text = "×" + n;
+  ctx.font = "bold 12px " + MONO;
+  const w = Math.ceil(ctx.measureText(text).width) + 12, bottom = b.y + b.h;
+  rounded(g.x - w / 2, bottom - 4, w, 16, 8, "#18212e", color);
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.fillText(text, g.x, bottom + 8);
+  ctx.textAlign = "start";
+}
+
+function drawTeam(team, t, dark) {
+  const frozen = calm.matches;
+  const actors = team.actors;
+  if (actors.length === 1) terminals(actors[0], frozen ? .3 : t);
+  actors.forEach((g, i) => actor(g, frozen ? .4 : t + i * .43, dark, actors.length > 1));
+  const n = team.running.length;
+  const label = n > 1 ? L(n + " 路并行", n + " parallel") : L("1 路运行", "1 running");
+  const waiting = team.waiting.length ? L(" · " + team.waiting.length + " 待批", " · " + team.waiting.length + " waiting") : "";
+  const notification = pillText();
+  const text = notification ? label + " · " + notification.map((r) => r.text).join("") : label + waiting;
+  ctx.save();
+  ctx.font = "bold 12px " + SANS;
+  const width = Math.min(222, Math.ceil(ctx.measureText(text).width) + 38);
+  const x = (W - width) / 2;
+  const color = heat(n);
+  rounded(x, 2, width, 22, 11, "#18212ef5", "#ffffff77");
+  for (let i = 0; i < 3; i++) {
+    const h = 4 + (frozen ? i * 3 : 4 * (1 + Math.sin(7 * t + i * 1.9)));
+    rounded(x + 10 + 4 * i, 13 - h / 2, 2.5, h, 2, color);
+  }
+  ctx.fillStyle = "#fff";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + 27, 13.5, width - 35);
+  ctx.restore();
+}
+
 function draw() {
   ctx.clearRect(0, 0, W, H);
   if (!model) return;
   const t = clock(), dark = isDark();
-  const status = petStatus(model);
+  const team = petLayout(model, nowMs());
+  if (team.actors.length) return drawTeam(team, t, dark);
+  const status = team.waiting.length ? "waiting" : model.parallel && model.activity?.working ? "idle" : petStatus(model);
   // A soft shadow on the ground, then the 团子 bobbing slowly over it.
   const bob = (3 * (1 - Math.cos((t / 3) * 2 * Math.PI))) / 2;
   const sh = { x: BOX.x + BOX.w / 2 - 34 + bob, y: H - 5 - 11, w: 68 - 2 * bob, h: 11 };
@@ -84,11 +271,14 @@ function draw() {
   ctx.fill();
   ctx.restore();
   const face = { x: BOX.x, y: BOX.y - bob, w: BOX.w, h: BOX.h };
-  const job = (model.activity && model.activity.job && model.activity.job.id) || "";
+  const job = team.waiting[0]?.job || model.activity?.job?.id || "";
   themeDango(ctx, face, job, blinking(status, t) ? "sleeping" : status, dark, { pose: status, t });
   stateExtras(ctx, status, t, face);
 
-  const runs = pillText();
+  const runs = pillText() || (team.waiting.length ? [{
+    text: L(team.waiting.length + " 路待批准", team.waiting.length + " waiting"),
+    font: "bold 12px " + SANS, color: "#ffcf60",
+  }] : null);
   if (!runs) return;
   let tw = 0;
   for (const r of runs) {

@@ -35,6 +35,7 @@ struct Shared {
     paths: Paths,
     prefs_file: PathBuf,
     prefs: Mutex<Value>,
+    pet_hits: Mutex<Vec<[f64; 4]>>,
     /// The panel's content height (logical), as the page measured it.
     panel_h: Mutex<f64>,
     /// When the panel hid on losing focus: a click on the tray icon right
@@ -88,7 +89,7 @@ fn main() {
     ensure_daemon(&paths);
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![widget, appearance, toggle_panel, close_panel, panel_height, pet_menu, daily_report])
+        .invoke_handler(tauri::generate_handler![widget, topic_labels, topic_themes, topic_now, topic_schedule, topic_prompt, topic_import, appearance, toggle_panel, close_panel, panel_height, pet_menu, pet_hits, daily_report])
         .on_menu_event(|app, e| on_menu(app, e.id().as_ref()))
         .on_window_event(|w, e| match (w.label(), e) {
             ("panel", WindowEvent::Focused(false)) => {
@@ -109,6 +110,7 @@ fn main() {
                 paths: paths.clone(),
                 prefs_file,
                 prefs: Mutex::new(prefs),
+                pet_hits: Mutex::new(vec![[HIT.0, HIT.1, HIT.2, HIT.3]]),
                 panel_h: Mutex::new(760.0),
                 hidden_at: Mutex::new(None),
                 shown_at: Mutex::new(None),
@@ -317,7 +319,9 @@ fn watch(app: AppHandle) {
         if let Some(pet) = app.get_webview_window("pet").filter(|p| p.is_visible().unwrap_or(false)) {
             if let (Ok(c), Ok(p), Ok(k)) = (app.cursor_position(), pet.outer_position(), pet.scale_factor()) {
                 let (x, y) = ((c.x - p.x as f64) / k, (c.y - p.y as f64) / k);
-                let now = x >= HIT.0 && x <= HIT.0 + HIT.2 && y >= HIT.1 && y <= HIT.1 + HIT.3;
+                let now = st.pet_hits.lock().unwrap().iter().any(|&[left, top, width, height]| {
+                    x >= left && x <= left + width && y >= top && y <= top + height
+                });
                 if inside != Some(now) {
                     inside = Some(now);
                     let _ = pet.set_ignore_cursor_events(!now);
@@ -416,6 +420,50 @@ fn on_menu(app: &AppHandle, id: &str) {
 
 // MARK: what the pages ask for
 
+#[tauri::command]
+fn topic_schedule(st: tauri::State<Shared>, mode: Option<String>) -> Result<Value, String> {
+    #[cfg(windows)]
+    return daemon::topics::auto::settings(&st.paths,mode.as_deref()).map_err(|e|e.to_string());
+    #[cfg(not(windows))]
+    Ok(json!({"mode":"off","available":false}))
+}
+
+#[tauri::command]
+fn topic_themes(st: tauri::State<Shared>) -> Result<daemon::topics::Labels,String> {
+    daemon::topics::themes::read(&st.paths).map_err(|e|e.to_string())
+}
+
+#[tauri::command]
+async fn topic_now(st: tauri::State<'_,Shared>) -> Result<usize,String> {
+    #[cfg(windows)]
+    {
+        let paths=st.paths.clone();
+        return tauri::async_runtime::spawn_blocking(move || {
+            daemon::topics::auto::now(&paths).map_err(|e|e.to_string())
+        }).await.map_err(|e|e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    Err("需要 Windows 本机模型".to_string())
+}
+
+#[tauri::command]
+fn topic_labels(st: tauri::State<Shared>) -> Result<daemon::topics::Labels, String> {
+    daemon::topics::load(&st.paths).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn topic_prompt(st: tauri::State<'_, Shared>, ids: Vec<String>, pending: bool) -> Result<String, String> {
+    let paths = st.paths.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        daemon::topics::prompt(&paths, Some(&ids), pending).map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn topic_import(st: tauri::State<Shared>, ids: Vec<String>, raw: String) -> Result<usize, String> {
+    daemon::topics::import(&st.paths, &raw, Some(&ids)).map_err(|e| e.to_string())
+}
+
 /// widget.json as the daemon wrote it.
 #[tauri::command]
 fn widget(st: tauri::State<Shared>) -> Option<String> {
@@ -445,6 +493,12 @@ fn panel_height(app: AppHandle, height: f64) {
     if panel_open(&app) {
         place_panel(&app);
     }
+}
+
+/// The avatars share one transparent window. Leave the desktop between them clickable.
+#[tauri::command]
+fn pet_hits(st: tauri::State<Shared>, boxes: Vec<[f64; 4]>) {
+    *st.pet_hits.lock().unwrap() = boxes;
 }
 
 #[tauri::command]

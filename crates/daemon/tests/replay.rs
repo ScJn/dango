@@ -455,6 +455,10 @@ fn abti_from_fixtures() {
     let code = r["code"].as_str().unwrap();
     assert!(daemon::abti::config()["types"][code].is_object(), "{code}");
     assert_eq!(r["dims"].as_array().unwrap().len(), 4);
+    let widget = daemon::widget::data(&p.conn, tz, &zh_config(), now).unwrap();
+    assert_eq!(widget["boss"]["dims"], r["dims"]);
+    assert_eq!(widget["boss"]["crew"], r["crew"]);
+    assert_eq!(widget["boss"]["turns"], r["turns"]);
     assert_eq!(r["match"]["code"], daemon::abti::config()["types"][code]["match"]);
     let usd = p.ctr("usd", "all");
     assert!(usd > 0.0 && (r["usd"].as_f64().unwrap() - usd).abs() < 1e-6);
@@ -867,13 +871,22 @@ fn model_usage_prices_turns_once() {
     assert!((cost("pd1") - want).abs() < 1e-9, "{} vs {want}", cost("pd1"));
     assert_eq!(cost("pd2"), 0.0, "<synthetic> is not a model");
     // Codex t1: 20k in·$10 + 80k cached·$1 + 1000 out·$50, then a 300k request at the long rate
-    // (300k·$20 + 100·$75); the reviewer thread's codex-auto-review has no price.
-    let want = (200_000.0 + 80_000.0 + 50_000.0 + 6_000_000.0 + 7_500.0) / 1e6;
+    // (300k·$20 + 100·$75); reviewer fallback: 5000 in at $2 and 50 out at $10.
+    let want = (200_000.0 + 80_000.0 + 50_000.0 + 6_000_000.0 + 7_500.0 + 10_500.0) / 1e6;
     assert!((cost("t1") - want).abs() < 1e-9, "{} vs {want}", cost("t1"));
     let tokens: String = p.conn.query_row("SELECT tokens FROM turns WHERE id = 't1'", [], |r| r.get(0)).unwrap();
-    assert!(tokens.contains("gpt-6-astra@long") && tokens.contains("codex-auto-review"), "the reviewer is counted, just not priced: {tokens}");
+    assert!(tokens.contains("gpt-6-astra@long") && tokens.contains("codex-auto-review"), "the reviewer retains its own model id: {tokens}");
 
     let (c_pd1, c_t1) = (cost("pd1"), cost("t1"));
+    // Simulate a prior release that skipped the reviewer's cost.
+    let original = p.ctr("cost", "all");
+    p.conn.execute("UPDATE turns SET cost_usd = cost_usd - 0.0105 WHERE id = 't1'", []).unwrap();
+    for metric in ["cost", "cost:codex"] {
+        p.add_ctr(metric, "all", -0.0105);
+    }
+    assert_eq!(p.reprice().unwrap(), (1, 5050));
+    assert_eq!(p.reprice().unwrap(), (0, 5050));
+    assert!((p.ctr("cost", "all") - original).abs() < 1e-9);
     let total = p.ctr("cost", "all");
     assert!((total - c_pd1 - c_t1).abs() < 1e-9);
     assert!((p.ctr("cost:codex", "all") - c_t1).abs() < 1e-9);
@@ -1099,7 +1112,7 @@ fn wb_lines(t0: i64) -> Vec<String> {
 
 /// WorkBuddy without hooks: its transcripts are imported and followed with
 /// the same ids, so nothing counts twice; a turn ends with the next request,
-/// or 20 s after an answer; the tokens count, unpriced (no published price
+/// or 20 s after an answer; the tokens use the default estimate (no published price
 /// for its "Auto" model); its title is found for the report window.
 #[test]
 fn workbuddy_transcripts_are_read_and_followed() {
@@ -1139,7 +1152,7 @@ fn workbuddy_transcripts_are_read_and_followed() {
         .map(Result::unwrap)
         .collect();
     assert_eq!(rows.len(), 2);
-    assert!(rows.iter().all(|r| r.0 == "workbuddy" && r.1 > 0.0 && r.2 == 0.0), "{rows:?}");
+    assert!(rows.iter().all(|r| r.0 == "workbuddy" && r.1 > 0.0 && r.2 > 0.0), "{rows:?}");
     assert!(rows[0].3.contains("workbuddy/auto"), "{}", rows[0].3);
     assert!((p.ctr("usd:workbuddy", "all") - rows.iter().map(|r| r.1).sum::<f64>()).abs() < 1e-9);
     // Again, and followed again from the top: nothing new.

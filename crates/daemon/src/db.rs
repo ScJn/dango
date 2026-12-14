@@ -142,6 +142,10 @@ CREATE TABLE IF NOT EXISTS session_meta (
   looked_up_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS work_profiles (
+    sid TEXT NOT NULL, tid TEXT NOT NULL, profile TEXT NOT NULL,
+    PRIMARY KEY(sid,tid)
+);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 "#;
 

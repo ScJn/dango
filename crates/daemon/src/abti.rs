@@ -28,6 +28,7 @@ pub fn config() -> &'static Value {
 }
 
 /// A finished turn, as ABTI needs it.
+#[derive(Default)]
 struct Turn {
     start: i64,
     end: i64,
@@ -262,10 +263,12 @@ fn letters(all: &[Turn], tz: Tz, lang: Lang) -> Letters {
 
     // H / M: hands-off turns (≥ min_tool_calls tool calls, or sub-agents).
     let min_tools = d["hands_off"]["min_tool_calls"].as_i64().unwrap_or(8);
-    let hands = all.iter().filter(|t| t.tools >= min_tools || t.subagents > 0).count() as f64 / n;
+    let hands_count = all.iter().filter(|t| t.tools >= min_tools || t.subagents > 0).count();
+    let hands = hands_count as f64 / n;
     // B / F: lines written into new files of all lines changed.
     let changed: f64 = all.iter().map(|t| t.lines_added + t.lines_removed).sum();
-    let build = if changed > 0.0 { (all.iter().map(|t| t.new_lines).sum::<f64>() / changed).min(1.0) } else { 0.0 };
+    let written = all.iter().map(|t| t.new_lines).sum::<f64>().min(changed);
+    let build = if changed > 0.0 { written / changed } else { 0.0 };
     // S / G: roles at 10% or more.
     let crew_all = crew(&all, lang);
     let share_min = d["range"]["role_share_min"].as_f64().unwrap_or(0.1);
@@ -280,20 +283,29 @@ fn letters(all: &[Turn], tz: Tz, lang: Lang) -> Letters {
     let (lo, hi) = (d["tie_band"]["min"].as_f64().unwrap_or(0.45), d["tie_band"]["max"].as_f64().unwrap_or(0.55));
     let dim = |id: &str, ratio: f64| -> (String, Value) {
         let x = &d[id];
-        let first = ratio > x["threshold"].as_f64().unwrap_or(0.5);
+        // The night ratio measures O (second), unlike the other two ratios.
+        let above = ratio > x["threshold"].as_f64().unwrap_or(0.5);
+        let first = if id == "hours" { !above } else { above };
         let letter = x["letters"][if first { 0 } else { 1 }].as_str().unwrap_or("").to_string();
-        let pct = if first { ratio } else { 1.0 - ratio };
+        let pct = if above { ratio } else { 1.0 - ratio };
         let names: Vec<String> = (0..2).map(|i| pair_name(x, i, lang)).collect();
         (letter.clone(), json!({ "id": id, "letters": x["letters"], "names": names, "letter": letter, "winner": if first { 0 } else { 1 },
-                                 "pct": pct, "tie": pct >= lo && pct <= hi }))
+                                 "pct": pct, "threshold": x["threshold"].as_f64().unwrap_or(0.5), "tie": pct >= lo && pct <= hi }))
     };
-    let (h, dh) = dim("hands_off", hands);
-    let (b, db) = dim("build", build);
-    let (o, dho) = dim("hours", night);
+    // Values always follow the displayed letter order, independent of the winner.
+    let (h, mut dh) = dim("hands_off", hands);
+    dh["values"] = json!([hands_count, all.len() - hands_count]);
+    dh["min_tools"] = json!(min_tools);
+    let (b, mut db) = dim("build", build);
+    db["values"] = json!([written, changed - written]);
+    let (o, mut dho) = dim("hours", night);
+    dho["values"] = json!([mins - night_m, night_m]);
+    dho["night_start"] = json!(ns);
+    dho["night_end"] = json!(ne);
     let g = wide >= min_roles;
     let r_letter = d["range"]["letters"][if g { 1 } else { 0 }].as_str().unwrap_or("S").to_string();
     let dr = json!({ "id": "range", "letters": d["range"]["letters"], "names": (0..2).map(|i| json!(pair_name(&d["range"], i, lang))).collect::<Vec<_>>(),
-                     "letter": r_letter, "winner": if g { 1 } else { 0 }, "roles": wide, "min_roles": min_roles, "cells": 8 });
+                     "letter": r_letter, "winner": if g { 1 } else { 0 }, "roles": wide, "min_roles": min_roles, "role_share_min": share_min, "cells": 8 });
     Letters { code: format!("{h}{b}{r_letter}{o}"), dims: vec![dh, db, dr, dho], crew: crew_all, wide: g, owl: o == "O" }
 }
 
@@ -633,6 +645,37 @@ pub fn report(conn: &Connection, tz: Tz, cfg: &Config, claude_dir: &Path, kind: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn night_share_selects_owl_only_above_half() {
+        let tz = Tz::Fixed(chrono::FixedOffset::east_opt(0).unwrap());
+        for (night, expected, pct) in [(25., "L", 0.75), (50., "L", 0.5), (75., "O", 0.75)] {
+            let turns = [
+                Turn { start: 8 * 3600000, minutes: 100. - night, ..Turn::default() },
+                Turn { start: 20 * 3600000, minutes: night, ..Turn::default() },
+            ];
+            let result = letters(&turns, tz, Lang::Zh);
+            assert!(result.code.ends_with(expected));
+            assert_eq!(result.dims[3]["pct"], pct);
+            assert_eq!(result.dims[3]["values"], json!([100. - night, night]));
+        }
+    }
+
+    #[test]
+    fn detail_values_follow_letter_order_even_when_second_wins() {
+        let tz = Tz::Fixed(chrono::FixedOffset::east_opt(0).unwrap());
+        let turns = [
+            Turn { tools: 8, lines_added: 10., lines_removed: 5., new_lines: 5., ..Turn::default() },
+            Turn { subagents: 1, ..Turn::default() },
+            Turn { tools: 7, ..Turn::default() },
+        ];
+        let result = letters(&turns, tz, Lang::Zh);
+        assert_eq!(result.dims[0]["values"], json!([2, 1]));
+        assert_eq!(result.dims[1]["values"], json!([5., 10.]));
+        assert_eq!(result.dims[1]["letter"], "F");
+        assert_eq!(result.dims[2]["role_share_min"], 0.1);
+        assert_eq!(result.dims[3]["values"], json!([0., 0.]));
+    }
 
     #[test]
     fn config_has_every_type_and_its_match() {

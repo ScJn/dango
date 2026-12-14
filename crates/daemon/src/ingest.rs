@@ -1190,11 +1190,57 @@ impl Processor {
             "UPDATE turns SET tokens = ?2, cost_usd = ?3, cost_done = 1 WHERE id = ?1",
             params![tid, serde_json::to_string(&ev.payload.tokens)?, cost],
         )?;
-        let sc = self.scopes(end_ts, Some(&sid));
-        let tool = self.session_tool(&sid)?;
+        self.add_model_cost(&sid, end_ts, cost)
+    }
+
+    fn add_model_cost(&mut self, sid: &str, end_ts: i64, cost: f64) -> Result<()> {
+        let sc = self.scopes(end_ts, Some(sid));
+        let tool = self.session_tool(sid)?;
         self.add_in("cost", cost, &sc, &["all", "day", "week", "session"]);
         self.add_in(&format!("cost:{tool}"), cost, &sc, &["all", "day", "week"]);
         Ok(())
+    }
+
+    /// Reprice stored usage without replaying achievements, work or rewards.
+    /// The caller holds the processor lock. Roll back even on malformed usage.
+    pub fn reprice(&mut self) -> Result<(usize, u64)> {
+        self.begin()?;
+        let result = self.reprice_rows().and_then(|stats| {
+            self.commit()?;
+            Ok(stats)
+        });
+        if result.is_err() {
+            self.rollback();
+        }
+        result
+    }
+
+    fn reprice_rows(&mut self) -> Result<(usize, u64)> {
+        let prices = dango_core::pricing::PriceTable::builtin();
+        let mut fallback = 0;
+        let mut updated = 0;
+        // Only load changed rows before writing to the same table.
+        let mut changes = Vec::new();
+        {
+            let mut stmt = self.conn.prepare(
+                "SELECT id, session_id, ended_at, tokens, cost_usd FROM turns WHERE cost_done = 1 AND ended_at IS NOT NULL"
+            )?;
+            let mut rows = stmt.query([])?;
+            while let Some(row) = rows.next()? {
+                let tokens = serde_json::from_str(&row.get::<_, String>(3)?)?;
+                let (cost, estimated) = prices.cost(&tokens);
+                fallback += estimated;
+                let old: f64 = row.get(4)?;
+                if old != cost {
+                    changes.push((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, i64>(2)?, cost, cost - old));
+                }
+            }
+        }
+        for (id, sid, end, cost, delta) in changes {
+            updated += self.conn.execute("UPDATE turns SET cost_usd = ?1 WHERE id = ?2", params![cost, id])?;
+            self.add_model_cost(&sid, end, delta)?;
+        }
+        Ok((updated, fallback))
     }
 
     /// Which agent a session belongs to (claude_code, codex).

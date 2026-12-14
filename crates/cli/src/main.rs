@@ -31,6 +31,7 @@ const USAGE: &str = "dango（打工团子）— 你的 AI 替你干了多少活�
   dango stats                 公司页
   dango badges                成就与职业图鉴
   dango widget                启动桌面小部件（屏幕右下角）
+  dango topics prompt [--all] | dango topics import <file.json>
   dango report [--week|--month|--year] [--day DATE] [--tool claude|codex|deepseek|workbuddy] [--names] [--json]
                                    日报 / 周报 / 月报（DATE = YYYY-MM-DD | today | yesterday，
                                    周报取 DATE 所在的周，月报取所在的月）
@@ -43,6 +44,7 @@ const USAGE: &str = "dango（打工团子）— 你的 AI 替你干了多少活�
                                    导入安装前的 Claude Code 历史
   dango daemon                前台运行守护进程
   dango replay PATH...        回放 hook fixtures（.json / .jsonl / 目录）
+  dango reprice                 仅重算历史模型费用（先退出守护进程）
   dango rebuild [--allow-lower]  从事件表重建全部派生数据（--allow-lower：你同意总数变少）
   dango privacy-scan          扫描本地数据，确认没有路径、代码或 prompt
 
@@ -55,6 +57,7 @@ Usage:
   dango stats                 output page
   dango widget                start the desktop pet (bottom-right corner)
   dango lang [zh|en|ko|ja|fr|es]  show or set the language
+  dango topics prompt [--all] | dango topics import <file.json>
   dango report [--week|--month|--year] [--day DATE] [--tool claude|codex|deepseek|workbuddy] [--names] [--json]
                                    day / week / month / year report (DATE = YYYY-MM-DD | today | yesterday;
                                    the week, month or year that contains DATE)
@@ -65,6 +68,7 @@ Usage:
   dango backfill [--claude-dir DIR]
                                    import Claude Code and Codex history from before install
   dango daemon                run the daemon in the foreground
+  dango reprice                 reprice saved model usage only (stop daemon first)
   dango rebuild [--allow-lower]  rebuild everything derived from the event log (--allow-lower: you accept a lower total)
   dango privacy-scan          check local data holds no paths, code or prompts
 
@@ -97,6 +101,40 @@ fn dispatch(cmd: &str, args: &[String], paths: &Paths) -> Result<i32> {
         "stats" => with_fresh_db(paths, |c, cfg| pages::stats(c, Tz::from_env(), cfg, now_ms())),
         "badges" => with_fresh_db(paths, |c, _| pages::badges(c)),
         "backfill" => run_backfill(paths, args),
+        "topics" => {
+            match args.first().map(String::as_str) {
+                #[cfg(windows)]
+                Some("schedule") => println!("{}", daemon::topics::auto::settings(paths,args.get(1).map(String::as_str))?),
+                #[cfg(windows)]
+                Some("check") => println!("Updated {} turns",daemon::topics::auto::run(paths)?),
+                #[cfg(windows)]
+                Some("now") => println!("Updated {} turns",daemon::topics::auto::now(paths)?),
+                Some("import-themes") => {
+                    let file = args.get(1).ok_or("请指定主主题 JSON 文件")?;
+                    let n = daemon::topics::themes::import(paths,&fs::read_to_string(file)?)?;
+                    println!("已归并 {n} 个工作细项");
+                }
+                Some("prompt") => println!("{}", daemon::topics::prompt(paths, None, !args.iter().any(|s|s=="--all"))?),
+                Some("import") => {
+                    let file = args.get(1).ok_or("请指定主题 JSON 文件")?;
+                    let raw = fs::read_to_string(file)?;
+                    let n = daemon::topics::import(paths, &raw, None)?;
+                    println!("已导入 {n} 轮工作主题");
+                }
+                _ => return Err("dango topics prompt [--all] | dango topics import <file.json>".into()),
+            }
+            Ok(0)
+        }
+        "index-work" => {
+            let (_lock, p) = locked_processor(paths, Mode::Rebuild)?;
+            if p.cfg.sources.codex {
+                let mut index = daemon::worklog::Index::default();
+                index.scan(&home()?.join(".codex"));
+                println!("Updated {} work profiles", index.save(&p.conn)?);
+            }
+            daemon::widget::write(paths, &p.conn, p.tz, &p.cfg, now_ms())?;
+            Ok(0)
+        }
         "panel" => panel(paths, args.iter().any(|a| a == "--no-open")),
         "widget" => widget(paths),
         "lang" => lang(paths, args),
@@ -105,6 +143,12 @@ fn dispatch(cmd: &str, args: &[String], paths: &Paths) -> Result<i32> {
         "card" => card(paths, args),
         "daemon" => server::run(paths).map(|_| 0),
         "replay" => replay(paths, args),
+        "reprice" => {
+            let (_lock, mut p) = locked_processor(paths, Mode::Rebuild)?;
+            let (updated, estimated) = p.reprice()?;
+            println!("Updated {updated} turns, {estimated} tokens at fallback rates, total USD {:.4}", p.ctr("cost", "all"));
+            Ok(0)
+        }
         "rebuild" => rebuild(paths, args.iter().any(|a| a == "--allow-lower")),
         "privacy-scan" => privacy::scan(paths),
         "version" | "--version" | "-V" => {

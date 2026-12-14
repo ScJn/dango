@@ -494,6 +494,7 @@ pub fn data(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<Value> 
         "tools_all": tools(conn, 0, i64::MAX)?,
         "turns": all["turns"],
         "activity": { "working": working, "subagents": subagents, "last_event": last_event, "job": job_json },
+        "parallel": crate::parallel::timeline(conn, tz, now)?,
         "office": office(conn, tz, now)?,
         "boss": boss(conn, tz, cfg, now)?,
     });
@@ -510,7 +511,8 @@ fn boss(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<Value> {
     }
     let r = crate::abti::result(conn, tz, cfg, now)?;
     Ok(json!({ "code": r["code"], "name": r["type"]["name"], "roast": r["type"]["roast"], "scale": r["scale"]["name"],
-               "margin": r["margin"], "margin_tier": r["margin_tier"]["name"] }))
+               "margin": r["margin"], "margin_tier": r["margin_tier"]["name"],
+               "dims": r["dims"], "crew": r["crew"], "since": r["since"], "turns": r["turns"] }))
 }
 
 /// Writes widget.json through a temp file and a rename so the widget never
