@@ -177,7 +177,7 @@ const blinking = (s, t) => ["working", "idle", "waiting", "fuming", "off"].inclu
 /// The design's role for each job it has drawn; every other job is the plain 团子.
 const PACK_ROLES = { designer: "R02", video: "R03", data: "R04", writer: "R05", swe: "R06", ops: "R07", pm: "R08", qa: "R09", research: "R11",
   musician: "R01", trainer: "R12", doctor: "R13", lawyer: "R14", architect: "R15", chef: "R16", counselor: "R17",
-  quant: "R18", fin: "R18", web: "R19", entry: "R20", scientist: "R21" };
+  quant: "quant", fin: "R18", web: "R19", entry: "R20", scientist: "R21" };
 
 /// The eyes for a state, as the pack's taskVisuals pair them.
 function packEyes(s) {
@@ -211,6 +211,12 @@ async function loadArt(extra = []) {
 const rect = (a) => (Array.isArray(a) && a.length === 4 ? { x: a[0], y: a[1], w: a[2], h: a[3] } : null);
 
 function packLayout(role) {
+  if (role === "quant") {
+    const base = packLayout(null);
+    base.quantGear = true;
+    base.eyes = rect([151,210,225,122]);
+    return base;
+  }
   const r = role && LAYOUT.roles ? LAYOUT.roles[role] : null;
   return {
     body: rect(LAYOUT.bodyRect) || { x: 80, y: 160, w: 352, h: 240 },
@@ -222,6 +228,10 @@ function packLayout(role) {
 
 /// What a 团子 covers: its body and its accessory.
 function extentOf(l) {
+  if (l.quantGear) {
+    const {x,y,w,h} = l.body;
+    return {x:x-w*.09, y:y-w*.15, w:w*1.18, h:h+w*.15};
+  }
   if (!l.accessory) return l.body;
   const a = l.acc, b = l.body;
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -281,6 +291,7 @@ function drawPackDango(ctx, body, role, status, dark, opts = {}) {
     }
   }
   if (accRect) draw(acc, null, accRect);
+  if (l.quantGear) drawQuantGear(ctx, body, opts.pose || status, opts.t || 0);
   drawPose(ctx, opts.pose || status, role, l, body, dark, !!opts.atDesk, opts.t || 0, opts.load || 0);
 }
 
@@ -406,31 +417,52 @@ function drawFittedDango(ctx, box, role, status, dark, opts = {}) {
 /// A job's 团子 fitted into `box` (the corner pet, the roster).
 function themeDango(ctx, box, job, status, dark, opts) {
   drawFittedDango(ctx, box, PACK_ROLES[job], status, dark, opts);
-  if (job === "quant") drawQuantPin(ctx, box);
 }
 
-function drawQuantPin(ctx, box) {
-  // A small chart pin distinguishes the quant from the market analyst.
+// Custom headset and transparent visor in body-relative coordinates.
+// Drawing them here keeps the pet, office, and roster on the same scale.
+function drawQuantGear(ctx, body, pose, t) {
   ctx.save();
-  ctx.translate(box.x + box.w * .22, box.y + box.h * .26);
-  const scale = Math.min(box.w,box.h) / 74;
-  ctx.scale(scale,scale);
-  ctx.fillStyle = "#4c36a5";
-  ctx.strokeStyle = "#efe8ff";
-  ctx.lineWidth = 1.5;
+  ctx.translate(body.x, body.y);
+  ctx.scale(body.w / 100, body.w / 100);
+  ctx.lineCap = ctx.lineJoin = "round";
+  const ink = "#211937";
+  const box = (x,y,w,h,r,fill,stroke,width=2) => {
+    ctx.beginPath();
+    ctx.roundRect(x,y,w,h,r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+  };
+  // Broad arch and a cool highlight along its upper edge.
   ctx.beginPath();
-  ctx.roundRect(-11,-8,22,16,4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.lineWidth = 2.4;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "#70ffd7";
-  ctx.beginPath();
-  ctx.moveTo(-7,4);
-  ctx.lineTo(-2,-1);
-  ctx.lineTo(2,2);
-  ctx.lineTo(7,-4);
-  ctx.stroke();
+  ctx.moveTo(2,43);
+  ctx.bezierCurveTo(-3,-24,103,-24,98,43);
+  for (const [color,width] of [[ink,12],["#7763ef",8],["#ada1ff",3]]) {
+    ctx.lineWidth=width;
+    ctx.strokeStyle=color;
+    ctx.stroke();
+  }
+  for (const side of [0,1]) {
+    ctx.save();
+    if (side) { ctx.translate(100,0); ctx.scale(-1,1); }
+    box(-7,29,21,32,8,"#6550df",ink,3);
+    box(-5,34,9,22,4,"#988aff");
+    box(-3,38,4,13,2,"#6af7ff");
+    ctx.restore();
+  }
+  box(13,22,78,36,12,"rgba(49,181,246,.14)",ink,7);
+  box(13,22,78,36,12,"rgba(0,0,0,0)","#52e6ff",3.5);
+  box(21,24,16,2,1,"#edffff");
+  const active = pose === "working" || pose === "fuming";
+  for (let i=0;i<4;i++) {
+    const h = active ? 4 + 6*(.5+.5*Math.sin(t*5+i*1.5)) : [4,8,5,10][i];
+    box(60+i*5,19-h,3.5,h,1.5,i===3?"#fdbe63":"#80faff");
+  }
   ctx.restore();
 }
 

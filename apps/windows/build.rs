@@ -29,7 +29,8 @@ fn main() {
     copy_dir(&art.join("theme-b"), &dist.join("art/theme-b"), &png_or_json);
     copy_dir(&art.join("abti/scene"), &dist.join("art/scene"), &png_or_json);
     copy_dir(&here.join("../../assets/i18n"), &dist.join("i18n"), &png_or_json);
-    for d in ["ui", "../widget/assets/dango", "../widget/assets/theme-b", "../widget/assets/abti/scene", "../../assets/i18n"] {
+    fs::copy(here.join("../../assets/abti.json"), dist.join("abti.json")).unwrap();
+    for d in ["ui", "../../assets/abti.json", "../widget/assets/dango", "../widget/assets/theme-b", "../widget/assets/abti/scene", "../../assets/i18n"] {
         println!("cargo:rerun-if-changed={d}");
     }
     tauri_build::build()

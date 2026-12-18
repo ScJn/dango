@@ -54,3 +54,36 @@ function parallelStats(sessions, from, now) {
 }
 
 if (typeof module !== "undefined") module.exports = { parallelStats, liveTeam };
+
+// Reconcile idle characters with the same purposes as active desks.
+function purposeOffice(m,now) {
+  if (!m.boss?.windows || !m.parallel) return;
+  const roles = new Map(), old = new Map((m.office || []).map(o=>[o.id,o]));
+  let latest = 0;
+  for (const session of m.parallel.sessions) {
+    for (const task of session.tasks) {
+      const id = task.area || "other";
+      const since = Math.min(now,task.spans.at(-1)?.[1] ?? task.start);
+      if (now - since > 86400000) continue;
+      const name = id === "quant" ? L("量化研究员","Quant researcher") :
+        m.occupations.find(o=>o.id===id)?.name || L("其他","Other");
+      if (!roles.has(id) || roles.get(id).since < since) {
+        const o = old.get(id);
+        roles.set(id,{id,name,since,working:false,
+          status:o?.status === "happy" ? "happy" : null,status_since:o?.status_since});
+      }
+      if (since > latest && m.activity) {
+        latest = since;
+        m.activity.job = {id,name};
+      }
+    }
+  }
+  for (const s of m.parallel.sessions) {
+    const role = roles.get(s.job);
+    if (role && (s.waiting || s.until > now)) {
+      role.working = true;
+      role.status = s.waiting ? "waiting" : old.get(s.job)?.status === "fuming" ? "fuming" : null;
+    }
+  }
+  m.office = [...roles.values()].sort((a,b)=>b.since-a.since);
+}

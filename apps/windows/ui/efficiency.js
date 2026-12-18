@@ -52,15 +52,6 @@ const projectLabel = k => k === "other" ? L("其他项目", "Other") :
 function workName(m, k, axis) {
   if (axis === "topic" && k === "misc") return L("零散事项","Other items");
   if (axis === "topic") return k === "pending" ? L("待归纳","Unassigned") : k.slice(2);
-  const names = {
-    quant: L("量化研究 · 策略分析", "Quant strategy"), fin: L("金融分析", "Market analysis"),
-    swe: L("软件研发", "Engineering"), qa: L("测试验证", "Testing"),
-    ops: L("系统维护", "Maintenance"), data: L("数据分析", "Data analysis"),
-    web: L("网站开发", "Web development"), writer: L("内容创作", "Writing"),
-    research: L("资料调研", "Research"), designer: L("设计", "Design"),
-    scientist: L("科学研究", "Science"), entry: L("信息整理", "Data entry"),
-  };
-  if (axis === "area" && names[k]) return names[k];
   if (k === "quant") return L("量化研究员", "Quant researcher");
   if (k === "script") return L("通用脚本", "Scripting");
   return m.occupations.find(o => o.id === k)?.name || L("其他", "Other");
@@ -172,7 +163,8 @@ function renderWork(m, savedScroll) {
   const sessions = m.parallel.sessions;
   if (topicEditor) return renderEditor();
   const current = nowMs();
-  const projects = new Set(sessions.flatMap(s => s.tasks.map(t => t.project || "unindexed")));
+  const weekStart = workDates(current,"week")[0];
+  const projects = new Set(sessions.flatMap(s => s.tasks.filter(t => (t.end ?? current) >= weekStart).map(t => t.project || "unindexed")));
   if (!projects.has(workProject)) workProject = "";
   if (typeof workPeriod === "number" && workPeriod < workDates(current,"week")[0]) workPeriod="week";
   const [from, now] = workDates(current,workPeriod);

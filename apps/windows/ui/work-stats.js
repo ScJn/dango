@@ -110,3 +110,35 @@ function workStats(sessions, from, now, project = "", topics = {}, parents = {})
 }
 
 if (typeof module !== "undefined") module.exports = { workStats };
+
+// Credit a finished turn once, to its business purpose. AI activity uses
+// independent spans, so waits and overlap do not change human estimates.
+function roleWindow(m, days, now) {
+  const period = m.boss?.windows?.[days];
+  if (!period || !m.parallel) return null;
+  const groups = new Map();
+  let total = 0;
+  for (const lane of m.parallel.sessions) {
+    for (const t of lane.tasks) {
+      if (t.end == null || t.end < period.from || t.end > now) continue;
+      // Older widget snapshots only have per-occupation minute allocations.
+      const minutes = t.human_minutes ?? Object.values(t.original || {}).reduce((v,n)=>v+n,0);
+      if (!Number.isFinite(minutes) || minutes <= 0) continue;
+      const ms = minutes * 60000;
+      const id = t.area || "other";
+      allocate(groups, {[id]:1}, {...t, area:id, key:lane.key, tool:lane.tool, ms});
+      total += ms;
+    }
+  }
+  const crew = [...groups.values()].sort((x,y)=>y.ms-x.ms);
+  for (const r of crew) r.share = r.ms / total;
+  const dims = period.dims.map(d => ({...d}));
+  const d = dims.find(d => d.id === "range");
+  d.roles = crew.filter(r => r.id !== "other" && r.share >= d.role_share_min).length;
+  d.winner = Number(d.roles >= d.min_roles);
+  d.letter = d.letters[d.winner];
+  d.humanTime = true;
+  return {...m.boss, ...period, ...period.variants[d.letter], dims, crew, total};
+}
+
+if (typeof module !== "undefined") module.exports.roleWindow = roleWindow;

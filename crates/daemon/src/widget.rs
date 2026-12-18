@@ -46,7 +46,11 @@ pub fn localize(v: &mut Value, lang: Lang) {
             for (key, name_key) in [("id", "name"), ("job", "name"), ("job", "job_name")] {
                 let id = m.get(key).and_then(Value::as_str).map(str::to_string);
                 if let (Some(id), true) = (id, m.contains_key(name_key)) {
-                    if t.get(&id).is_some() {
+                    if id == "quant" {
+                        m.insert(name_key.into(), json!(lang.t("量化研究员","Quant researcher")));
+                    } else if id == "other" && key == "job" {
+                        m.insert(name_key.into(), json!(lang.t("其他","Other")));
+                    } else if t.get(&id).is_some() {
                         m.insert(name_key.into(), json!(t.name_in(&id, lang)));
                     }
                 }
@@ -509,10 +513,10 @@ fn boss(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<Value> {
     if turns == 0 {
         return Ok(Value::Null);
     }
-    let r = crate::abti::result(conn, tz, cfg, now)?;
+    let (r, windows) = crate::abti::widget_results(conn, tz, cfg, now)?;
     Ok(json!({ "code": r["code"], "name": r["type"]["name"], "roast": r["type"]["roast"], "scale": r["scale"]["name"],
                "margin": r["margin"], "margin_tier": r["margin_tier"]["name"],
-               "dims": r["dims"], "crew": r["crew"], "since": r["since"], "turns": r["turns"] }))
+               "windows": windows, "dims": r["dims"], "crew": r["crew"], "since": r["since"], "turns": r["turns"] }))
 }
 
 /// Writes widget.json through a temp file and a rename so the widget never

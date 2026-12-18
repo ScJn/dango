@@ -310,16 +310,45 @@ fn letters(all: &[Turn], tz: Tz, lang: Lang) -> Letters {
 }
 
 pub fn result(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<Value> {
+    let all = turns(conn, 0, i64::MAX)?;
+    result_for(conn, tz, cfg, now, &all)
+}
+
+// Reuse the same ordered turn scan as the lifetime report. The Windows
+// panel selects S/G using equivalent human minutes of completed turns.
+pub(crate) fn widget_results(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<(Value, Value)> {
+    let all = turns(conn, 0, i64::MAX)?;
+    let result = result_for(conn, tz, cfg, now, &all)?;
+    let lang = cfg.lang();
+    let mut windows = json!({});
+    for days in [1, 7, 30] {
+        let first = tz.date(now) - Duration::days(days - 1);
+        let from = midnight(tz, first);
+        let period = &all[all.partition_point(|t| t.end < from)..];
+        let Letters { code, dims, .. } = letters(period, tz, lang);
+        let mut variants = json!({});
+        for letter in ["S", "G"] {
+            let mut key = code.clone();
+            key.replace_range(2..3, letter);
+            let ty = &config()["types"][&key];
+            variants[letter] = json!({"code":key,"name":txt(ty,"name",lang),"roast":txt(ty,"roast",lang)});
+        }
+        windows[days.to_string()] = json!({"since":day_key(first),"from":from,
+            "turns":period.len(),"dims":dims,"variants":variants});
+    }
+    Ok((result, windows))
+}
+
+fn result_for(conn: &Connection, tz: Tz, cfg: &Config, now: i64, all: &[Turn]) -> Result<Value> {
     let c = config();
     let lang = cfg.lang();
-    let all = turns(conn, 0, i64::MAX)?;
     let today = tz.date(now);
     let days = day_usd(conn, "usd")?;
     let first = all.first().map(|t| tz.date(t.start)).unwrap_or(today);
     let scan_days = (today - first).num_days() + 1;
     let sessions: i64 = conn.query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0)).unwrap_or(0);
     let n = all.len().max(1) as f64;
-    let Letters { code, dims, crew: crew_all, wide: g, owl } = letters(&all, tz, lang);
+    let Letters { code, dims, crew: crew_all, wide: g, owl } = letters(all, tz, lang);
     let ty = &c["types"][&code];
     let mcode = s(ty, "match").to_string();
     let mt = &c["types"][&mcode];

@@ -34,12 +34,15 @@ function bossRule(d) {
         `Turns starting at ${hours} local time count as night. Above ${threshold} of estimated human hours at night gives O, otherwise L.`);
     }
     case "range":
+      if (d.humanTime) return L(`按本期已结束回合的等效人工工时计算，按业务目标归类。至少 ${d.min_roles} 个职业各占 ${abtiPercent(d.role_share_min)} 或以上为跨界。其他计入总时长，不计入达标数。`,
+        `Estimated human hours by purpose for turns completed in this period. Generalist requires ${d.min_roles} roles at ≥ ${abtiPercent(d.role_share_min)} each. Other cannot qualify.`);
       return L(`按估算人工价值统计。至少 ${d.min_roles} 个角色各占 ${abtiPercent(d.role_share_min)} 或以上为跨界，否则为专精。“其他”不计入达标数。`,
         `Generalist needs ${d.min_roles} or more roles each worth at least ${abtiPercent(d.role_share_min)} of total value. Other is excluded.`);
   }
 }
 
 function roleBreakdown(d, crew) {
+  if (d.humanTime) return crew.map(r => roleButton(r,d)).join("");
   return crew.map((role) => {
     const qualifies = role.id !== "other" && role.share >= d.role_share_min;
     return `<div class="abti-role ${qualifies ? "qualifies" : ""}" title="${esc(role.name)} · ${fmtUSD(role.usd)}">
@@ -53,7 +56,7 @@ function dimensionCard(d, crew) {
   const range = d.id === "range";
   const title = {
     hands_off: L("管理风格", "Delegation"), build: L("工作性质", "Work style"),
-    range: L("工作范围", "Range"), hours: L("作息习惯 · 估算工时", "Hours · estimated"),
+    range: L("工作范围 · 等效人工工时", "Range · human equivalent"), hours: L("作息习惯 · 估算工时", "Hours · estimated"),
   }[d.id];
   const unit = d.id === "build" ? L(" 行", " lines") : L(" 轮", " turns");
   const amount = (v) => d.id === "hours" ? (v / 60).toFixed(1) + L(" 小时", " h") : abtiNumber(v) + unit;
@@ -103,7 +106,7 @@ function renderBoss(b) {
   const page = el(`<section class="abti">
     <div class="row between abti-top">
       <button class="abti-back">‹ ${L("返回", "Back")}</button>
-      <strong>${L("ABTI 人格详情", "ABTI breakdown")}</strong>
+      <strong>${L("ABTI 人格详情", "ABTI breakdown")} ${b.windows ? range+L(" 天","d") : ""}</strong>
       <button class="round-btn" aria-label="${L("收起","Close")}">${CHEVRON}</button>
     </div>
     <div class="row abti-summary">
@@ -111,10 +114,67 @@ function renderBoss(b) {
       <div><strong>${esc(b.code)} · ${esc(b.name)}</strong>
       <p>${esc(b.roast)}</p>
       <span>${esc(b.since)} ${L("至今", "to date")} · ${abtiNumber(b.turns)} ${L("轮已完成", "completed turns")}</span></div>
-    </div></section>`);
+    </div>
+    <button class="atlas-open"><strong>${L("人格图鉴","Personality guide")}</strong>
+      <span>${L("看看我的故事和全部 16 型","My story and all 16 types")}　›</span></button></section>`);
+  page.querySelector(".atlas-open").onclick = () => openAtlas(b.code);
   page.querySelector(".abti-back").onclick = () => toggleBoss(false);
   page.querySelector(".round-btn").onclick = () => invoke("close_panel");
-  for (const d of b.dims) page.append(dimensionCard(d, b.crew));
+  for (const d of b.dims) page.append(dimensionCard(d,b.crew));
+  bindRoles(page);
+  content.append(page);
+  fitWindow();
+}
+
+let selectedRole = "", roleScroll = 0;
+const roleName = id => workName(model,id,"role");
+
+function roleButton(r, d) {
+  const ok = r.id !== "other" && r.share >= d.role_share_min;
+  return `<button class="abti-role ${ok ? "qualifies" : ""}" data-role="${esc(r.id)}">
+    <span>${esc(roleName(r.id))} ${ok ? "✓" : ""}</span>
+    <div><i style="width:${100*r.share}%"></i><b style="left:${100*d.role_share_min}%"></b></div>
+    <span>${esc(elapsed(r.ms))}</span><strong>${abtiPercent(r.share)} ›</strong></button>`;
+}
+
+function bindRoles(parent) {
+  parent.querySelectorAll("[data-role]").forEach(btn => btn.onclick = () => {
+    const scroll = document.getElementById("scroll");
+    roleScroll = scroll.scrollTop;
+    selectedRole = btn.dataset.role;
+    render();
+    scroll.scrollTop = 0;
+    invoke("topic_labels").then(labels => {
+      topicLabels = labels || model?.topicLabels || {};
+      if (selectedRole) render();
+    }).catch(() => {});
+  });
+}
+
+function closeRole() {
+  selectedRole = "";
+  render();
+  document.getElementById("scroll").scrollTop = roleScroll;
+}
+
+function renderRole(b, r) {
+  officeCtx = live = null;
+  const ai = workStats(model.parallel.sessions, b.from, nowMs()).groups.area.get(r.id)?.ms || 0;
+  const rows = [...r.tasks].sort((a,b) => b.ms - a.ms).map(t => {
+    const title = topicLabels[t.ref] || taskLabel(model,t);
+    return `<div class="role-task"><div class="row between"><strong>${esc(title)}</strong><b>${esc(elapsed(t.ms))}</b></div>
+      <div class="sec">${clockLabel(t.start,true)} · ${esc(t.tool)} #${t.key} · ${esc(roleName(t.area))} · ${esc(projectLabel(t.project))}</div></div>`;
+  });
+  const page = el(`<section class="abti role-page">
+    <div class="row between abti-top"><button class="abti-back">‹ ${L("返回","Back")}</button>
+    <strong>${esc(roleName(r.id))} · ${range}${L(" 天","d")}</strong>
+    <button class="round-btn">${CHEVRON}</button></div>
+    <div class="role-summary"><strong>${L("等效人工工时","Human equivalent")} ${esc(elapsed(r.ms))} · ${abtiPercent(r.share)}</strong>
+    <div>${L("全部职业","All roles")} ${esc(elapsed(b.total))} · ${L("该职业 AI 累计","Role AI time")} ${esc(elapsed(ai))}</div></div>
+    <p class="work-note">${L("按本期结束的回合估算人工完成同等工作所需时间，按工时从高到低排列。AI 累计按本期活动单独统计，不参与占比。","Estimated human effort for completed turns, longest first. AI activity is measured separately and does not affect shares.")}</p>
+    ${rows.join("")}</section>`);
+  page.querySelector(".abti-back").onclick = closeRole;
+  page.querySelector(".round-btn").onclick = () => invoke("close_panel");
   content.append(page);
   fitWindow();
 }

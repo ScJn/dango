@@ -459,6 +459,17 @@ fn abti_from_fixtures() {
     assert_eq!(widget["boss"]["dims"], r["dims"]);
     assert_eq!(widget["boss"]["crew"], r["crew"]);
     assert_eq!(widget["boss"]["turns"], r["turns"]);
+    let windows = &widget["boss"]["windows"];
+    for days in [1, 7, 30] {
+        let period = &windows[days.to_string()];
+        assert_eq!(period["dims"].as_array().unwrap().len(), 4);
+        assert_eq!(period["from"].as_i64().unwrap(), windows["1"]["from"].as_i64().unwrap() - (days-1)*86_400_000);
+        for letter in ["S","G"] {
+            let variant = &period["variants"][letter];
+            assert_eq!(&variant["code"].as_str().unwrap()[2..3], letter);
+            assert!(!variant["name"].as_str().unwrap().is_empty());
+        }
+    }
     assert_eq!(r["match"]["code"], daemon::abti::config()["types"][code]["match"]);
     let usd = p.ctr("usd", "all");
     assert!(usd > 0.0 && (r["usd"].as_f64().unwrap() - usd).abs() < 1e-6);

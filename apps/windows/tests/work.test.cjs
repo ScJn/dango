@@ -98,3 +98,45 @@ test("at most 15 rows even before AI runs, without hiding time or dropping items
     assert.equal(groups.flatMap(g=>g.items || []).length,count);
   }
 });
+const {roleWindow} = require("../ui/work-stats.js");
+function dashboard(tasks) {
+  const period = {from:0, dims:[{id:"range",min_roles:3,role_share_min:.1,letters:["S","G"]}],
+    variants:{S:{code:"MBSL"},G:{code:"MBGL"}}};
+  return {boss:{windows:{1:{...period,from:90},7:period,30:{...period,from:-10}}},
+    parallel:{sessions:[{key:1,tasks}]}};
+}
+test("job shares use completed human effort regardless of AI duration and rates",()=>{
+  const m = dashboard([
+    task([[-10,1]],{end:1,human_minutes:60}),
+    task([[1,80]],{area:"fin",end:80,human_minutes:20}),
+    task([[80,90]],{area:"other",end:90,human_minutes:10}),
+    task([[90,100]],{area:"swe",end:100,human_minutes:10}),
+    task([[1,110]],{area:"qa",human_minutes:900}),
+  ]);
+  const week = roleWindow(m,7,100);
+  assert.ok(!("finance" in week));
+  assert.equal(week.crew[0].id,"quant");
+  assert.equal(week.crew[0].share,.6);
+  assert.equal(week.crew.find(r=>r.id==="fin").share,.2);
+  assert.equal(week.total,100*60000);
+  assert.equal(week.code,"MBGL");
+  assert.equal(week.dims[0].roles,3);
+  assert.equal(roleWindow(m,1,100).total,20*60000);
+  assert.equal(roleWindow(m,1,100).code,"MBSL");
+  assert.equal(roleWindow(m,7,99).dims[0].roles,2);
+  assert.equal(roleWindow(m,7,99).code,"MBSL");
+  assert.equal(roleWindow(m,1,89).crew.length,0);
+});
+test("estimated effort includes completed turns without spans and ignores unfinished turns",()=>{
+  const m = dashboard([
+    task([[0,5]],{spans:[],end:5,human_minutes:12}),
+    task([[1,5]],{end:5,human_minutes:0}),
+    task([[1,6]],{end:6,original:{writer:5,data:3}}),
+    task([[0,8]],{end:null}),
+  ]);
+  const b = roleWindow(m,7,10);
+  assert.equal(b.total,20*60000);
+  assert.equal(b.crew[0].tasks.length,2);
+  assert.equal(b.crew[0].tasks.reduce((n,t)=>n+t.ms,0),b.total);
+  assert.equal(workStats(m.parallel.sessions,0,10).total,8);
+});

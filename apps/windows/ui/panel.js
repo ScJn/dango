@@ -306,7 +306,6 @@ function drawOffice() {
     const eyes = blinking(s, t + phase * 7) ? "sleeping" : s;
     moving(ctx, s, t + phase, at, () => {
       drawPackDango(ctx, at, role, eyes, dark, { pose: s, atDesk: !!o.role || ["working", "happy", "fuming"].includes(s), t: t + phase });
-      if ((o.role || o.id) === "quant") drawQuantPin(ctx, at);
       if (place.seat != null) loungeProp(ctx, place.seat, at, t + phase, s);
     });
     stateExtras(ctx, s, t + phase, packExtent(at, role));
@@ -393,7 +392,15 @@ function render() {
     return fitWindow();
   }
   if (inWork && m.parallel) return renderWork(m, savedListScroll);
-  if (inBoss && m.boss?.dims) return renderBoss(m.boss);
+  const windowStats = roleWindow(m,range,nowMs());
+  const b = windowStats || m.boss;
+  if (selectedRole && windowStats) {
+    const r = b.crew.find(r => r.id === selectedRole);
+    if (r?.ms) return renderRole(b,r);
+    selectedRole = "";
+  }
+  if (inBoss && b?.dims && (!windowStats || b.total)) return renderBoss(b);
+  inBoss = false;
   const today = m.today || {}, week = m.week || {}, month = m.month || {}, total = m.total || {};
   const days = (m.character && m.character.days_together) || 0;
 
@@ -428,14 +435,13 @@ function render() {
   content.append(el(`<div class="strip">${cells.map(([k, c]) => `<div class="cell"><div class="k">${k}</div><div class="v">${fmtUSD(num(c, "usd"))}</div>
     <div class="s">${num(c, "cost") >= 0.01 ? "≈" + fmtUSD(c.cost) + " · " + fmtLev(c.usd, c.cost) : fmtHours(num(c, "hours"))}</div></div>`).join("")}</div>`));
 
-  // 3b. The full card opens the four lifetime dimensions.
-  const b = m.boss;
-  if (b && b.code) {
-    const margin = L("压榨率 ", "Margin ") + ((b.margin || 0) * 100).toFixed(1) + "%";
+  // Period dimensions and lifetime economic indicators.
+  if (b?.code && (!windowStats || b.total)) {
+    const margin = L("历史压榨率 ", "Lifetime margin ") + ((b.margin || 0) * 100).toFixed(1) + "%";
     const full = margin + (b.margin_tier ? " · " + b.margin_tier : "");
     const box = el(`<div class="boss"><img src="art/scene/T-${esc(b.code)}.png" alt="">
       <div class="body"><div class="name"><div><b>${esc(b.code)} </b><span>${esc(b.name)}</span></div><em>${b.dims ? L("ABTI 详情 ›","ABTI details ›") : "ABTI"}</em></div>
-      <div class="pills"><span class="pill dark">${esc(L(b.scale + "级", b.scale + " tier"))}</span><span class="pill">${esc(full)}</span></div>
+      <div class="pills"><span class="pill dark">${esc(L("历史"+b.scale + "级", "Lifetime "+b.scale + " tier"))}</span><span class="pill">${esc(full)}</span></div>
       <div class="roast">${esc(b.roast)}</div></div></div>`);
     if (b.dims) {
       box.tabIndex = 0;
@@ -470,7 +476,8 @@ function render() {
   content.append(ranges);
 
   // 6. The roster: each job of the window, styled by its state.
-  const jobs = ((range === 1 ? m.jobs_1d : range === 7 ? m.jobs_7d : m.jobs) || []).filter((j) => j.usd > 0);
+  if (windowStats && b.total && b.code) content.insertBefore(ranges,content.querySelector(".boss"));
+  const jobs = windowStats ? b.crew.map(j=>({...j,name:roleName(j.id)})) : ((range === 1 ? m.jobs_1d : range === 7 ? m.jobs_7d : m.jobs) || []).filter((j) => j.usd > 0);
   const stateOf = (id) => {
     if (live.running.some((s) => s.job === id)) return "working";
     if (live.waiting.some((s) => s.job === id)) return "waiting";
@@ -486,6 +493,12 @@ function render() {
   head.querySelector('[data-id="menu"]').onclick = () => invoke("pet_menu");
   head.querySelector('[data-id="expand"]').onclick = () => { jobsOpen = !jobsOpen; render(); };
   content.append(head);
+  if (windowStats) {
+    const info = el(`<section class="role-overview">
+      <div class="row between"><strong>${L("等效人工工时","Human equivalent")} ${esc(elapsed(b.total))}</strong>
+      <span>${L("点击职业查看任务","Select a role")}</span></div></section>`);
+    content.append(info);
+  }
   if (!jobs.length) {
     content.append(el(`<div class="empty">${L("这段时间还没有活", "No work in this window yet")}</div>`));
   } else {
@@ -496,14 +509,23 @@ function render() {
       const busy = ["working", "happy", "fuming"].includes(s), off = s === "off";
       const card = el(`<div class="card ${busy ? "busy" : s === "waiting" ? "waiting" : off ? "off" : ""}"><div class="txt">
         <div class="t">${!off && s !== "idle" && s !== "sleeping" ? `<i style="background:${DOT[s] || "#B5B5BA"}"></i>` : ""}<span>${esc(j.name + " · " + statusName(s))}</span></div>
-        <div class="s">${fmtHours(j.hours)} · ${fmtUSD(j.usd)}</div></div></div>`);
+        <div class="s">${windowStats ? esc(elapsed(j.ms))+" · "+abtiPercent(j.share) : fmtHours(j.hours)+" · "+fmtUSD(j.usd)}</div></div></div>`);
+      if (windowStats) {
+        card.dataset.role = j.id;
+        card.tabIndex = 0;
+        card.setAttribute("role","button");
+        card.onkeydown = e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); }
+        };
+      }
       card.prepend(dangoCanvas(36, 30, j.id, busy ? "working" : s === "sleeping" ? "sleeping" : "idle"));
       cards.append(card);
     }
+    bindRoles(cards);
     content.append(cards);
     if (!jobsOpen && jobs.length > 6) {
       const rest = jobs.slice(6), allOff = states.slice(6).every((s) => s === "off");
-      const sum = fmtUSD(rest.reduce((a, j) => a + j.usd, 0));
+      const sum = windowStats ? elapsed(rest.reduce((a,j)=>a+j.ms,0)) : fmtUSD(rest.reduce((a, j) => a + j.usd, 0));
       const more = el(`<div class="more"><span>${esc(L(`还有 ${rest.length} 种 · ${sum}`, `${rest.length} more · ${sum}`) + (allOff ? L(" · 都下班了", " · all off") : ""))}</span></div>`);
       const pics = document.createElement("canvas");
       const pctx = sharpCanvas(pics, 46, 26);
@@ -606,8 +628,10 @@ async function reload() {
   const bossChanged = !model || m.lang !== model.lang || m.boss?.turns !== model.boss?.turns || m.boss?.code !== model.boss?.code;
   const expired = live && live.running.some((s) => s.until <= nowMs());
   await setLang(m.lang);
+  purposeOffice(m,nowMs());
   model = m;
-  if (inBoss && !bossChanged) return;
+  if (atlasDialog.open) return;
+  if ((inBoss || selectedRole) && !bossChanged && nowMs() - lastRender < 15000) return;
   if (inWork && (topicEditor || document.activeElement?.matches(".work-page select") || nowMs() - lastRender < 15000)) return;
   if (inWork && !document.hidden && nowMs() - lastRender >= 15000) { await readTopics(); return; }
   if (changed || expired || (m.parallel && !document.hidden && nowMs() - lastRender >= 15000)) render();
@@ -623,16 +647,20 @@ function frame(ts) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (atlasDialog.open) return;
   if (e.key === "Escape") {
-    if (topicEditor) closeEditor();
+    if (selectedRole) closeRole();
+    else if (topicEditor) closeEditor();
     else if (inWork) toggleWork(false);
     else if (inBoss) toggleBoss(false);
     else invoke("close_panel");
   }
 });
 onAppEvent("shown", () => {
+  if (atlasDialog.open) atlasDialog.close();
   if (topicEditor) { fitWindow(); return; }
-  if (inBoss || inWork) {
+  if (inBoss || inWork || selectedRole) {
+    selectedRole = "";
     inWork = false;
     inBoss = false;
     render();

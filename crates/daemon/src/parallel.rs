@@ -40,17 +40,17 @@ impl Lane {
 }
 
 pub fn timeline(conn: &Connection, tz: Tz, now: i64) -> Result<Value> {
-    let from = tz.ms((tz.date(now) - Duration::days(6))
+    let from = tz.ms((tz.date(now) - Duration::days(crate::widget::HISTORY_DAYS - 1))
         .and_hms_opt(0, 0, 0)
         .unwrap());
     let mut turns = conn.prepare(
         "SELECT s.rowid, s.id, s.source, t.started_at, t.ended_at,
                 COALESCE(json_extract(s.state, '$.waiting_since'), 0),
                 CASE WHEN t.ended_at IS NULL THEN json_extract(t.agg, '$.work') ELSE t.work END,
-                json_extract(t.agg, '$.topic'), wp.profile, t.id
+                json_extract(t.agg, '$.topic'), wp.profile, t.id, t.human_minutes
          FROM turns t JOIN sessions s ON t.session_id=s.id
          LEFT JOIN work_profiles wp ON wp.sid=s.id AND wp.tid=t.id
-         WHERE t.started_at <= ?1 AND (t.ended_at > ?2 OR
+         WHERE t.started_at <= ?1 AND (t.ended_at >= ?2 OR
                (t.ended_at IS NULL AND t.id=json_extract(s.state, '$.open_turn')))
          ORDER BY t.started_at, t.rowid",
     )?;
@@ -86,12 +86,9 @@ pub fn timeline(conn: &Connection, tz: Tz, now: i64) -> Result<Value> {
         if !indexed {
             skills = work.clone();
         }
-        lane.job = match area.as_str() {
-            "quant" | "fin" => area.clone(),
-            _ => occupation::main(&skills)
-                .filter(|s| s != "script" && s != "other")
-                .unwrap_or(original),
-        };
+        let tid = row.get::<_, String>(9)?;
+        let reference = crate::topics::key(&sid, &tid);
+        lane.job = area.clone();
         let mut turn = Lane::default();
         let mut active = Some(start);
         let mut events = signals.query(rusqlite::params![
@@ -136,9 +133,8 @@ pub fn timeline(conn: &Connection, tz: Tz, now: i64) -> Result<Value> {
         for &[a, b] in &turn.spans {
             lane.add(a, b);
         }
-        let tid = row.get::<_, String>(9)?;
         lane.tasks.push(json!({
-            "ref":crate::topics::key(&sid,&tid),
+            "ref":reference, "end":end, "human_minutes":row.get::<_,f64>(10)?,
             "start":start, "spans":turn.spans, "project":profile.project,
             "area":area, "detail":profile.detail, "automated":profile.automated,
             "skills":skills, "original":work,
@@ -180,7 +176,9 @@ mod tests {
             ('u',400000,'codex','a','tool','{}');
         "#).unwrap();
         let tz = Tz::Fixed(chrono::FixedOffset::east_opt(0).unwrap());
+        c.execute("UPDATE turns SET human_minutes=75 WHERE id='a1'", []).unwrap();
         let data = timeline(&c, tz, 401000).unwrap();
+        assert_eq!(data["sessions"][0]["tasks"][0]["human_minutes"], 75.0);
         let sessions = data["sessions"].as_array().unwrap();
         assert_eq!(sessions.len(), 2);
         assert_eq!(

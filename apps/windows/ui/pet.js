@@ -34,6 +34,7 @@ async function reload() {
   const old = model;
   const rec = (x) => (x && x.record && x.record.day_usd) || 0, today = (x) => (x && x.today && x.today.usd) || 0;
   if (old && rec(old) > 0 && today(old) < rec(old) && today(m) >= rec(m) && rec(m) > 0) showFlash(L("单日新高 ✦ ", "New best day ✦ ") + fmtUSD(today(m)));
+  purposeOffice(m,nowMs());
   model = m;
   if (QUERY.get("receipt") === "1" && first && !receipts.length) receipts.push({ usd: first.usd, name: first.name || "", born: Infinity });
 }
