@@ -16,13 +16,17 @@
 </p>
 
 <p align="center">
-  <a href="https://dangoai.org/zh/"><b>官网 dangoai.org</b></a> · <a href="#安装">安装</a> · <a href="https://dangoai.org/zh/ai-work-value/">怎么算的</a> · <a href="docs/DEVELOPMENT.md">开发</a>
+  原作者 <a href="https://github.com/justinz183">@justinz183</a> · 原项目 <a href="https://github.com/justinz183/dango">justinz183/dango</a> · <a href="https://dangoai.org/zh/">dangoai.org</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/justinz183/dango/releases/latest"><img src="https://img.shields.io/github/v/release/justinz183/dango?label=release" alt="Latest release"></a>
+  <a href="https://github.com/ScJn/dango"><b>ScJn/dango</b></a> · <a href="#安装">安装</a> · <a href="https://dangoai.org/zh/ai-work-value/">怎么算的</a> · <a href="docs/DEVELOPMENT.md">开发</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ScJn/dango/releases"><img src="https://img.shields.io/badge/GitHub-Releases-0969da" alt="ScJn/dango Releases"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20Windows%20(preview)-555" alt="macOS 13+ | Windows (preview)">
-  <a href="https://github.com/justinz183/dango/commits"><img src="https://img.shields.io/github/last-commit/justinz183/dango" alt="Last commit"></a>
+  <a href="https://github.com/ScJn/dango/commits"><img src="https://img.shields.io/github/last-commit/ScJn/dango" alt="Last commit"></a>
 </p>
 
 <p align="center"><sub>免费 · macOS 13 起 · Apple 芯片和 Intel · 全在你的 Mac 上算</sub></p>
@@ -120,23 +124,28 @@ AI 每做一步，团子就问一句：这一步该请谁来干？改代码归**
 
 ## 安装
 
-macOS 13 起（Apple 芯片和 Intel），或 64 位 Windows 10 1803 起（预览版）。三种方式，选一种。
+macOS 13 起（Apple 芯片和 Intel），或 64 位 Windows 10 1803 起（预览版）。
+
+> 本分支的安装包会放在 [ScJn/dango 发布页](https://github.com/ScJn/dango/releases)。如果还没有适合你系统的安装包，可以按下方说明从源码构建。
+
+<details>
+<summary>发布安装包后可用的三种安装方式</summary>
 
 ### 1. 直接下载
 
 | | |
 | --- | --- |
-| **macOS** | [**Dango-macOS.dmg**](https://github.com/justinz183/dango/releases/latest/download/Dango-macOS.dmg) · 把 Dango 拖进「应用程序」再打开。还没做公证，第一次打开时 macOS 会说无法验证开发者：去「系统设置 → 隐私与安全性」点「仍要打开」。 |
-| **Windows** （预览版） | [**Dango-Windows-x64-setup.exe**](https://github.com/justinz183/dango/releases/latest/download/Dango-Windows-x64-setup.exe) · 运行它，只装给你自己，不用管理员权限。安装包还没签名，SmartScreen 拦的时候点「更多信息 → 仍要运行」。 |
+| **macOS** | [**Dango-macOS.dmg**](https://github.com/ScJn/dango/releases) · 把 Dango 拖进「应用程序」再打开。还没做公证，第一次打开时 macOS 会说无法验证开发者：去「系统设置 → 隐私与安全性」点「仍要打开」。 |
+| **Windows** （预览版） | [**Dango-Windows-x64-setup.exe**](https://github.com/ScJn/dango/releases) · 运行它，只装给你自己，不用管理员权限。安装包还没签名，SmartScreen 拦的时候点「更多信息 → 仍要运行」。 |
 
 ### 2. 让 AI 帮你装
 
 把下面这段发给 Claude Code、Codex 或别的 AI 编程助手：
 
 ```text
-帮我在这台电脑上安装 DANGO（https://github.com/justinz183/dango）。
-macOS 在终端里运行：curl -fsSL https://dangoai.org/install.sh | sh
-Windows 在 PowerShell 里运行：irm https://dangoai.org/install.ps1 | iex
+帮我在这台电脑上安装 DANGO（https://github.com/ScJn/dango）。
+macOS 在终端里运行：curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
+Windows 在 PowerShell 里运行：irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 脚本会从 GitHub 下载最新版本，校验 SHA-256，然后打开 App。
 装好以后告诉我 Dango 装在哪里、有没有在运行。
 ```
@@ -145,15 +154,17 @@ Windows 在 PowerShell 里运行：irm https://dangoai.org/install.ps1 | iex
 
 ```bash
 # macOS (终端)
-curl -fsSL https://dangoai.org/install.sh | sh
+curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://dangoai.org/install.ps1 | iex
+irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 ```
 
-脚本从 GitHub 下载最新的 [Release](https://github.com/justinz183/dango/releases)，校验 SHA-256，装好后自动打开；再运行一次就是更新。用这种方式装，打开时不会弹 Gatekeeper 或 SmartScreen 的提示。
+脚本从 GitHub 下载最新的 [Release](https://github.com/ScJn/dango/releases)，校验 SHA-256，装好后自动打开；再运行一次就是更新。用这种方式装，打开时不会弹 Gatekeeper 或 SmartScreen 的提示。
+
+</details>
 
 ### 装好以后
 

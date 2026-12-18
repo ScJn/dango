@@ -16,13 +16,17 @@
 </p>
 
 <p align="center">
-  <a href="https://dangoai.org/ja/"><b>dangoai.org</b></a> · <a href="#インストール">インストール</a> · <a href="https://dangoai.org/ai-work-value/">計算のしくみ</a> · <a href="docs/DEVELOPMENT.md">開発</a>
+  原作者 <a href="https://github.com/justinz183">@justinz183</a> · 元のプロジェクト <a href="https://github.com/justinz183/dango">justinz183/dango</a> · <a href="https://dangoai.org/ja/">dangoai.org</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/justinz183/dango/releases/latest"><img src="https://img.shields.io/github/v/release/justinz183/dango?label=release" alt="Latest release"></a>
+  <a href="https://github.com/ScJn/dango"><b>ScJn/dango</b></a> · <a href="#インストール">インストール</a> · <a href="https://dangoai.org/ai-work-value/">計算のしくみ</a> · <a href="docs/DEVELOPMENT.md">開発</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ScJn/dango/releases"><img src="https://img.shields.io/badge/GitHub-Releases-0969da" alt="ScJn/dango Releases"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20Windows%20(preview)-555" alt="macOS 13+ | Windows (preview)">
-  <a href="https://github.com/justinz183/dango/commits"><img src="https://img.shields.io/github/last-commit/justinz183/dango" alt="Last commit"></a>
+  <a href="https://github.com/ScJn/dango/commits"><img src="https://img.shields.io/github/last-commit/ScJn/dango" alt="Last commit"></a>
 </p>
 
 <p align="center"><sub>無料 · macOS 13 以降 · Apple シリコンと Intel · 計算はすべてあなたの Mac の中で</sub></p>
@@ -120,23 +124,28 @@ AI が一歩進むたびに、だんごは問いかけます。この仕事は�
 
 ## インストール
 
-macOS 13 以降（Apple シリコンと Intel）、または 64 ビット版 Windows 10 1803 以降（プレビュー版）。3 つの方法から選んでください。
+macOS 13 以降（Apple シリコンと Intel）、または 64 ビット版 Windows 10 1803 以降（プレビュー版）。
+
+> このフォークのインストーラーは [ScJn/dango のリリースページ](https://github.com/ScJn/dango/releases) に掲載されます。お使いの OS 用のファイルがない場合は、下記のビルド手順をご覧ください。
+
+<details>
+<summary>ファイル公開後に利用できるインストール方法</summary>
 
 ### 1. ダウンロード
 
 | | |
 | --- | --- |
-| **macOS** | [**Dango-macOS.dmg**](https://github.com/justinz183/dango/releases/latest/download/Dango-macOS.dmg) · Dango を「アプリケーション」にドラッグして起動します。まだ公証を受けていないため、初回は macOS が開発元を確認できないと表示します。「システム設定 → プライバシーとセキュリティ」で「このまま開く」を押してください。 |
-| **Windows** （プレビュー版） | [**Dango-Windows-x64-setup.exe**](https://github.com/justinz183/dango/releases/latest/download/Dango-Windows-x64-setup.exe) · 実行すると、管理者権限なしで自分だけにインストールされます。まだ署名されていないため、SmartScreen に止められたら「詳細情報 → 実行」を押してください。 |
+| **macOS** | [**Dango-macOS.dmg**](https://github.com/ScJn/dango/releases) · Dango を「アプリケーション」にドラッグして起動します。まだ公証を受けていないため、初回は macOS が開発元を確認できないと表示します。「システム設定 → プライバシーとセキュリティ」で「このまま開く」を押してください。 |
+| **Windows** （プレビュー版） | [**Dango-Windows-x64-setup.exe**](https://github.com/ScJn/dango/releases) · 実行すると、管理者権限なしで自分だけにインストールされます。まだ署名されていないため、SmartScreen に止められたら「詳細情報 → 実行」を押してください。 |
 
 ### 2. AI に頼む
 
 次の文を Claude Code や Codex などの AI コーディングアシスタントに送ってください：
 
 ```text
-このコンピューターに DANGO（https://github.com/justinz183/dango）をインストールして。
-macOS ならターミナルで実行：curl -fsSL https://dangoai.org/install.sh | sh
-Windows なら PowerShell で実行：irm https://dangoai.org/install.ps1 | iex
+このコンピューターに DANGO（https://github.com/ScJn/dango）をインストールして。
+macOS ならターミナルで実行：curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
+Windows なら PowerShell で実行：irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 スクリプトが GitHub から最新版をダウンロードし、SHA-256 を確認してアプリを開きます。
 終わったら、Dango がどこにインストールされたか、起動しているかを教えて。
 ```
@@ -145,15 +154,17 @@ Windows なら PowerShell で実行：irm https://dangoai.org/install.ps1 | iex
 
 ```bash
 # macOS (ターミナル)
-curl -fsSL https://dangoai.org/install.sh | sh
+curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://dangoai.org/install.ps1 | iex
+irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 ```
 
-スクリプトは GitHub から最新の[リリース](https://github.com/justinz183/dango/releases)をダウンロードし、SHA-256 を確認してインストールし、そのまま開きます。もう一度実行すればアップデートです。この方法なら、Gatekeeper や SmartScreen の警告なしで開けます。
+スクリプトは GitHub から最新の[リリース](https://github.com/ScJn/dango/releases)をダウンロードし、SHA-256 を確認してインストールし、そのまま開きます。もう一度実行すればアップデートです。この方法なら、Gatekeeper や SmartScreen の警告なしで開けます。
+
+</details>
 
 ### インストールしたら
 

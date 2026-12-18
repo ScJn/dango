@@ -8,7 +8,7 @@
 # zip), Windows (the installer, by download and by PowerShell alike: one file, so one count).
 # GitHub counts every download, re-downloads and bots included; there are no unique users.
 set -eu
-gh api --paginate repos/justinz183/dango/releases --jq '.[] | .tag_name as $t | .assets[] | [$t, .name, .download_count] | @tsv' |
+gh api --paginate repos/ScJn/dango/releases --jq '.[] | .tag_name as $t | .assets[] | [$t, .name, .download_count] | @tsv' |
 awk -F'\t' '
   $2 == "Dango-macOS.dmg"                { mac[$1] += $3; tm += $3; seen[$1] = 1 }
   $2 ~ /^Dango-.*\.zip$/                 { cli[$1] += $3; tc += $3; seen[$1] = 1 }

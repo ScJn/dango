@@ -9,7 +9,7 @@ on:
     inputs:
       site:
         description: "Where install.sh and install.ps1 are served"
-        default: "https://dangoai.org"
+        default: "https://github.com/ScJn/dango/releases/latest/download"
 
 jobs:
   macos:

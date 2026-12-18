@@ -1,7 +1,7 @@
 #!/bin/sh
 # Puts a DANGO release together and, with --publish, puts it on GitHub.
 #
-#   DANGO_RELEASE_URL=https://github.com/justinz183/dango/releases/download/v<version> apps/widget/package.sh
+#   DANGO_RELEASE_URL=https://github.com/ScJn/dango/releases/download/v<version> apps/widget/package.sh
 #   (push, and wait for the windows workflow to pass on this commit)
 #   tools/release.sh            → target/release-assets, to look at
 #   tools/release.sh --publish  → the GitHub release v<version>, with these files:
@@ -9,16 +9,15 @@
 #   Dango-macOS.dmg               the Mac app to drag into Applications (a fixed name, so
 #                                 releases/latest/download/Dango-macOS.dmg always works)
 #   Dango-Windows-x64-setup.exe   the Windows installer (preview), the same way
-#   install.sh                    curl -fsSL https://dangoai.org/install.sh | sh
+#   install.sh                    curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
 #   Dango-<version>.zip           what install.sh downloads and checks
-#   install.ps1                   irm https://dangoai.org/install.ps1 | iex
+#   install.ps1                   irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 #   SHA256SUMS.txt
 #
-# dangoai.org/install.sh and /install.ps1 are redirects to releases/latest/download/
-# (site/_redirects), so the website does not change from one release to the next.
+# Keep the installer filenames stable for the README links.
 set -eu
 cd "$(dirname "$0")/.."
-repo=justinz183/dango
+repo=ScJn/dango
 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 tag="v$version"
 base="https://github.com/$repo/releases/download/$tag"
@@ -62,6 +61,7 @@ cat "$out/SHA256SUMS.txt"
 
 [ "${1:-}" = --publish ] || { echo "assets in $out (add --publish to put them on GitHub as $tag)"; exit 0; }
 
+latest="https://github.com/$repo/releases/latest/download"
 notes="$tmp/notes.md"
 # What changed in this version, if docs/releases/v<version>.md says, comes first.
 : > "$notes"
@@ -74,16 +74,16 @@ DANGO turns what your AI does into a team you can see: a little office on your d
 **macOS 13 or later** (Apple silicon and Intel)
 
 - Download: [Dango-macOS.dmg](https://github.com/$repo/releases/latest/download/Dango-macOS.dmg), drag Dango into Applications and open it. The app is not notarized yet, so the first time open System Settings → Privacy & Security and click **Open Anyway**.
-- Terminal: \`curl -fsSL https://dangoai.org/install.sh | sh\` (checks the download's SHA-256; no Gatekeeper prompt).
+- Terminal: \`curl -fsSL $latest/install.sh | sh\` (checks the download's SHA-256; no Gatekeeper prompt).
 
 **Windows 10 1803 or later, 64-bit (preview)**
 
 - Download: [Dango-Windows-x64-setup.exe](https://github.com/$repo/releases/latest/download/Dango-Windows-x64-setup.exe). The installer is not signed yet: if SmartScreen stops it, click **More info → Run anyway**. Installs for you only, no administrator rights.
-- PowerShell: \`irm https://dangoai.org/install.ps1 | iex\`
+- PowerShell: \`irm $latest/install.ps1 | iex\`
 
 **Or ask your AI agent** (Claude Code, Codex…):
 
-> Install DANGO for me. On macOS run \`curl -fsSL https://dangoai.org/install.sh | sh\`; on Windows run \`irm https://dangoai.org/install.ps1 | iex\` in PowerShell. The script checks the download's checksum and opens the app. Then tell me where it was installed and whether Dango is running.
+> Install DANGO for me. On macOS run \`curl -fsSL $latest/install.sh | sh\`; on Windows run \`irm $latest/install.ps1 | iex\` in PowerShell. The script checks the download's checksum and opens the app. Then tell me where it was installed and whether Dango is running.
 
 Checksums are in SHA256SUMS.txt.
 EOF

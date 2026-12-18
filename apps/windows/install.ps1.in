@@ -1,6 +1,6 @@
 # Installs DANGO for Windows (preview) from PowerShell:
 #
-#   irm https://dangoai.org/install.ps1 | iex
+#   irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 #
 # Downloads the Dango @VERSION@ installer (64-bit Windows 10 1803 or later),
 # checks it against the SHA-256 below, installs it for you only (no

@@ -16,13 +16,17 @@
 </p>
 
 <p align="center">
-  <a href="https://dangoai.org/es/"><b>dangoai.org</b></a> · <a href="#instalar">Instalar</a> · <a href="https://dangoai.org/ai-work-value/">Cómo se calcula</a> · <a href="docs/DEVELOPMENT.md">Desarrollo</a>
+  Autor original <a href="https://github.com/justinz183">@justinz183</a> · Proyecto original <a href="https://github.com/justinz183/dango">justinz183/dango</a> · <a href="https://dangoai.org/es/">dangoai.org</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/justinz183/dango/releases/latest"><img src="https://img.shields.io/github/v/release/justinz183/dango?label=release" alt="Latest release"></a>
+  <a href="https://github.com/ScJn/dango"><b>ScJn/dango</b></a> · <a href="#instalar">Instalar</a> · <a href="https://dangoai.org/ai-work-value/">Cómo se calcula</a> · <a href="docs/DEVELOPMENT.md">Desarrollo</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ScJn/dango/releases"><img src="https://img.shields.io/badge/GitHub-Releases-0969da" alt="ScJn/dango Releases"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20Windows%20(preview)-555" alt="macOS 13+ | Windows (preview)">
-  <a href="https://github.com/justinz183/dango/commits"><img src="https://img.shields.io/github/last-commit/justinz183/dango" alt="Last commit"></a>
+  <a href="https://github.com/ScJn/dango/commits"><img src="https://img.shields.io/github/last-commit/ScJn/dango" alt="Last commit"></a>
 </p>
 
 <p align="center"><sub>Gratis · macOS 13 o posterior · Apple silicon e Intel · todo se calcula en tu Mac</sub></p>
@@ -120,23 +124,28 @@ Día, semana, mes, año y total, **cada uno con el ABTI de ese periodo**. Toca �
 
 ## Instalar
 
-macOS 13 o posterior (Apple silicon e Intel), o Windows 10 1803 o posterior de 64 bits (versión preliminar). Tres formas; elige una.
+macOS 13 o posterior (Apple silicon e Intel), o Windows 10 1803 o posterior de 64 bits (versión preliminar).
+
+> Los instaladores de esta variante se publicarán en [la página de versiones de ScJn/dango](https://github.com/ScJn/dango/releases). Si aún no hay un archivo para tu sistema, consulta las instrucciones de compilación más abajo.
+
+<details>
+<summary>Opciones de instalación una vez publicados los archivos</summary>
 
 ### 1. Descargar
 
 | | |
 | --- | --- |
-| **macOS** | [**Dango-macOS.dmg**](https://github.com/justinz183/dango/releases/latest/download/Dango-macOS.dmg) · Arrastra Dango a Aplicaciones y ábrelo. Aún no está notarizada: la primera vez, macOS avisa que no puede verificar al desarrollador; ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». |
-| **Windows** (versión preliminar) | [**Dango-Windows-x64-setup.exe**](https://github.com/justinz183/dango/releases/latest/download/Dango-Windows-x64-setup.exe) · Ejecútalo; se instala solo para ti, sin permisos de administrador. Aún no está firmado: si SmartScreen lo bloquea, haz clic en Más información → Ejecutar de todas formas. |
+| **macOS** | [**Dango-macOS.dmg**](https://github.com/ScJn/dango/releases) · Arrastra Dango a Aplicaciones y ábrelo. Aún no está notarizada: la primera vez, macOS avisa que no puede verificar al desarrollador; ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». |
+| **Windows** (versión preliminar) | [**Dango-Windows-x64-setup.exe**](https://github.com/ScJn/dango/releases) · Ejecútalo; se instala solo para ti, sin permisos de administrador. Aún no está firmado: si SmartScreen lo bloquea, haz clic en Más información → Ejecutar de todas formas. |
 
 ### 2. Pídeselo a tu IA
 
 Pega esto en Claude Code, Codex o cualquier asistente de programación:
 
 ```text
-Instala DANGO (https://github.com/justinz183/dango) en este ordenador.
-En macOS, ejecuta en una terminal: curl -fsSL https://dangoai.org/install.sh | sh
-En Windows, ejecuta en PowerShell: irm https://dangoai.org/install.ps1 | iex
+Instala DANGO (https://github.com/ScJn/dango) en este ordenador.
+En macOS, ejecuta en una terminal: curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
+En Windows, ejecuta en PowerShell: irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 El script descarga la última versión desde GitHub, comprueba su SHA-256 y abre la app.
 Cuando termine, dime dónde se instaló Dango y si está en marcha.
 ```
@@ -145,15 +154,17 @@ Cuando termine, dime dónde se instaló Dango y si está en marcha.
 
 ```bash
 # macOS (Terminal)
-curl -fsSL https://dangoai.org/install.sh | sh
+curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://dangoai.org/install.ps1 | iex
+irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 ```
 
-El script descarga la última [versión](https://github.com/justinz183/dango/releases) desde GitHub, comprueba su SHA-256, instala Dango y lo abre; ejecútalo de nuevo para actualizar. Instalada así, la app se abre sin el aviso de Gatekeeper ni de SmartScreen.
+El script descarga la última [versión](https://github.com/ScJn/dango/releases) desde GitHub, comprueba su SHA-256, instala Dango y lo abre; ejecútalo de nuevo para actualizar. Instalada así, la app se abre sin el aviso de Gatekeeper ni de SmartScreen.
+
+</details>
 
 ### Después de instalar
 

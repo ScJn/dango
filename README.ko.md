@@ -16,13 +16,17 @@
 </p>
 
 <p align="center">
-  <a href="https://dangoai.org/ko/"><b>dangoai.org</b></a> · <a href="#설치">설치</a> · <a href="https://dangoai.org/ai-work-value/">계산 방법</a> · <a href="docs/DEVELOPMENT.md">개발</a>
+  원작자 <a href="https://github.com/justinz183">@justinz183</a> · 원본 프로젝트 <a href="https://github.com/justinz183/dango">justinz183/dango</a> · <a href="https://dangoai.org/ko/">dangoai.org</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/justinz183/dango/releases/latest"><img src="https://img.shields.io/github/v/release/justinz183/dango?label=release" alt="Latest release"></a>
+  <a href="https://github.com/ScJn/dango"><b>ScJn/dango</b></a> · <a href="#설치">설치</a> · <a href="https://dangoai.org/ai-work-value/">계산 방법</a> · <a href="docs/DEVELOPMENT.md">개발</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ScJn/dango/releases"><img src="https://img.shields.io/badge/GitHub-Releases-0969da" alt="ScJn/dango Releases"></a>
   <img src="https://img.shields.io/badge/platform-macOS%2013%2B%20%7C%20Windows%20(preview)-555" alt="macOS 13+ | Windows (preview)">
-  <a href="https://github.com/justinz183/dango/commits"><img src="https://img.shields.io/github/last-commit/justinz183/dango" alt="Last commit"></a>
+  <a href="https://github.com/ScJn/dango/commits"><img src="https://img.shields.io/github/last-commit/ScJn/dango" alt="Last commit"></a>
 </p>
 
 <p align="center"><sub>무료 · macOS 13 이상 · Apple 실리콘과 Intel · 모든 계산은 당신의 Mac 안에서</sub></p>
@@ -120,23 +124,28 @@ AI가 한 단계를 할 때마다 당고는 묻습니다. 이 일은 누구에�
 
 ## 설치
 
-macOS 13 이상(Apple 실리콘과 Intel) 또는 64비트 Windows 10 1803 이상(프리뷰). 세 가지 방법 중 하나를 고르세요.
+macOS 13 이상(Apple 실리콘과 Intel) 또는 64비트 Windows 10 1803 이상(프리뷰).
+
+> 이 포크의 설치 파일은 [ScJn/dango 릴리스 페이지](https://github.com/ScJn/dango/releases)에 올라옵니다. 사용 중인 운영 체제에 맞는 파일이 없다면 아래의 소스 빌드 방법을 참고하세요.
+
+<details>
+<summary>파일이 공개된 후 사용할 수 있는 설치 방법</summary>
 
 ### 1. 직접 다운로드
 
 | | |
 | --- | --- |
-| **macOS** | [**Dango-macOS.dmg**](https://github.com/justinz183/dango/releases/latest/download/Dango-macOS.dmg) · Dango를 「응용 프로그램」으로 끌어다 놓고 실행하세요. 아직 공증을 받지 않아 처음에는 macOS가 개발자를 확인할 수 없다고 알립니다. 「시스템 설정 → 개인정보 보호 및 보안」에서 「그래도 열기」를 누르세요. |
-| **Windows** (프리뷰) | [**Dango-Windows-x64-setup.exe**](https://github.com/justinz183/dango/releases/latest/download/Dango-Windows-x64-setup.exe) · 실행하면 관리자 권한 없이 현재 사용자에게만 설치됩니다. 아직 서명되지 않아 SmartScreen이 막으면 「추가 정보 → 실행」을 누르세요. |
+| **macOS** | [**Dango-macOS.dmg**](https://github.com/ScJn/dango/releases) · Dango를 「응용 프로그램」으로 끌어다 놓고 실행하세요. 아직 공증을 받지 않아 처음에는 macOS가 개발자를 확인할 수 없다고 알립니다. 「시스템 설정 → 개인정보 보호 및 보안」에서 「그래도 열기」를 누르세요. |
+| **Windows** (프리뷰) | [**Dango-Windows-x64-setup.exe**](https://github.com/ScJn/dango/releases) · 실행하면 관리자 권한 없이 현재 사용자에게만 설치됩니다. 아직 서명되지 않아 SmartScreen이 막으면 「추가 정보 → 실행」을 누르세요. |
 
 ### 2. AI에게 맡기기
 
 아래 내용을 Claude Code, Codex 등 AI 코딩 도우미에게 보내세요:
 
 ```text
-이 컴퓨터에 DANGO(https://github.com/justinz183/dango)를 설치해 줘.
-macOS라면 터미널에서 실행: curl -fsSL https://dangoai.org/install.sh | sh
-Windows라면 PowerShell에서 실행: irm https://dangoai.org/install.ps1 | iex
+이 컴퓨터에 DANGO(https://github.com/ScJn/dango)를 설치해 줘.
+macOS라면 터미널에서 실행: curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
+Windows라면 PowerShell에서 실행: irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 스크립트가 GitHub에서 최신 버전을 내려받아 SHA-256을 확인하고 앱을 열어.
 끝나면 Dango가 어디에 설치됐는지, 실행 중인지 알려 줘.
 ```
@@ -145,15 +154,17 @@ Windows라면 PowerShell에서 실행: irm https://dangoai.org/install.ps1 | iex
 
 ```bash
 # macOS (터미널)
-curl -fsSL https://dangoai.org/install.sh | sh
+curl -fsSL https://github.com/ScJn/dango/releases/latest/download/install.sh | sh
 ```
 
 ```powershell
 # Windows (PowerShell)
-irm https://dangoai.org/install.ps1 | iex
+irm https://github.com/ScJn/dango/releases/latest/download/install.ps1 | iex
 ```
 
-스크립트는 GitHub의 최신 [릴리스](https://github.com/justinz183/dango/releases)를 내려받아 SHA-256을 확인하고, 설치한 뒤 바로 엽니다. 다시 실행하면 업데이트됩니다. 이렇게 설치하면 Gatekeeper나 SmartScreen 경고 없이 열립니다.
+스크립트는 GitHub의 최신 [릴리스](https://github.com/ScJn/dango/releases)를 내려받아 SHA-256을 확인하고, 설치한 뒤 바로 엽니다. 다시 실행하면 업데이트됩니다. 이렇게 설치하면 Gatekeeper나 SmartScreen 경고 없이 열립니다.
+
+</details>
 
 ### 설치한 뒤
 
