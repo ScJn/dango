@@ -27,10 +27,24 @@ fn main() {
     let png_or_json = |p: &Path| matches!(p.extension().and_then(|e| e.to_str()), Some("png" | "json"));
     copy_dir(&art.join("dango"), &dist.join("art/dango"), &png_or_json);
     copy_dir(&art.join("theme-b"), &dist.join("art/theme-b"), &png_or_json);
-    copy_dir(&art.join("abti/scene"), &dist.join("art/scene"), &png_or_json);
+    // Reuse the six unchanged roles, translating legacy G filenames to P.
+    // The parallel edition supplies replacement art for the renamed roles.
+    for kind in ["icon", "scene"] {
+        let source = art.join("abti").join(kind);
+        let dest = dist.join("art").join(kind);
+        fs::create_dir_all(&dest).unwrap();
+        for entry in fs::read_dir(source).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().and_then(|s| s.to_str()) == Some("png") {
+                let name = path.file_name().unwrap().to_str().unwrap().replace('G', "P");
+                fs::copy(path, dest.join(name)).unwrap();
+            }
+        }
+        copy_dir(&art.join("abti/parallel").join(kind), &dest, &png_or_json);
+    }
     copy_dir(&here.join("../../assets/i18n"), &dist.join("i18n"), &png_or_json);
-    fs::copy(here.join("../../assets/abti.json"), dist.join("abti.json")).unwrap();
-    for d in ["ui", "../../assets/abti.json", "../widget/assets/dango", "../widget/assets/theme-b", "../widget/assets/abti/scene", "../../assets/i18n"] {
+    fs::copy(here.join("../../assets/abti-parallel.json"), dist.join("abti.json")).unwrap();
+    for d in ["ui", "../../assets/abti-parallel.json", "../widget/assets/dango", "../widget/assets/theme-b", "../widget/assets/abti", "../../assets/i18n"] {
         println!("cargo:rerun-if-changed={d}");
     }
     tauri_build::build()

@@ -464,7 +464,9 @@ fn abti_from_fixtures() {
         let period = &windows[days.to_string()];
         assert_eq!(period["dims"].as_array().unwrap().len(), 4);
         assert_eq!(period["from"].as_i64().unwrap(), windows["1"]["from"].as_i64().unwrap() - (days-1)*86_400_000);
-        for letter in ["S","G"] {
+        assert_eq!(period["dims"][2]["id"], "parallel");
+        assert_eq!(period["dims"][2]["threshold"], 0.2);
+        for letter in ["S","P"] {
             let variant = &period["variants"][letter];
             assert_eq!(&variant["code"].as_str().unwrap()[2..3], letter);
             assert!(!variant["name"].as_str().unwrap().is_empty());

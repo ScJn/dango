@@ -1,0 +1,245 @@
+{
+  "dimensions": {
+    "order": [
+      "hands_off",
+      "build",
+      "parallel",
+      "hours"
+    ],
+    "hands_off": {
+      "letters": [
+        "H",
+        "M"
+      ],
+      "name_zh": [
+        "放权",
+        "微操"
+      ],
+      "name_en": [
+        "Hands-off",
+        "Micro"
+      ]
+    },
+    "build": {
+      "letters": [
+        "B",
+        "F"
+      ],
+      "name_zh": [
+        "开荒",
+        "修缮"
+      ],
+      "name_en": [
+        "Build",
+        "Fix"
+      ]
+    },
+    "parallel": {
+      "letters": [
+        "S",
+        "P"
+      ],
+      "name_zh": [
+        "单线",
+        "并行"
+      ],
+      "name_en": [
+        "Solo",
+        "Parallel"
+      ],
+      "threshold": 0.2
+    },
+    "hours": {
+      "letters": [
+        "L",
+        "O"
+      ],
+      "name_zh": [
+        "早鸟",
+        "夜猫"
+      ],
+      "name_en": [
+        "Lark",
+        "Owl"
+      ]
+    }
+  },
+  "types": {
+    "HBSL": {
+      "name_zh": "甩手掌柜",
+      "name_en": "Hands-Off Boss",
+      "roast_zh": "这活儿我就干两次。第二次，教它自己干。",
+      "roast_en": "I do a job twice. The second time, I teach it to do itself.",
+      "story_zh": "你对一件事的耐心，跟它将来还要做几次有很大关系。\n\n只干这一回，麻烦点也就麻烦点了。要是听说以后每个礼拜都得来一遍，你手里的活儿就会慢慢停下来。\n\n接下来这段时间，你会非常勤快。翻出旧的给团子看，挑几份最麻烦的让它试，连“碰上节假日就往后顺延”这种一年用不上几回的规矩也交代清楚。\n\n有时候忙完了才想起来问一句，这事儿大概要做多久？\n\n要是对方说先试行两周，你多少会有点受伤。",
+      "story_en": "You can put up with a remarkable amount of fuss if the job only comes around once. The moment somebody says “every week,” you stop what you’re doing.\n\nOut come old examples, edge cases and detailed instructions for Dango about holidays that fall on a Monday. Only then do you think to ask how long this is going to run. “A two-week trial” can really hurt.",
+      "match": "MFSL",
+      "match_line_zh": "老中医替你把例外都找出来了。现在可以放心甩手了。",
+      "match_line_en": "The Old Doctor found the exceptions. You can finally leave the job alone."
+    },
+    "HBSO": {
+      "name_zh": "深夜发明家",
+      "name_en": "Midnight Inventor",
+      "roast_zh": "睡前搜了一圈，全网都没有。现在有了。",
+      "roast_en": "I looked everywhere before bed. It didn’t exist. Now it does.",
+      "story_zh": "你白天经常有些小发明，平均寿命大约五秒钟。\n\n“要是有个东西能帮我把这些全归到一块儿就好了。”接着有人找你说了两句话，这项发明就此夭折。\n\n到了晚上，情况有点不同。一个念头冒出来，没人打岔，你就能顺着它往下想。想得差不多了，索性跟团子讲一遍，让它先做出来看看。\n\n你对第一版的要求相当宽松。丑一点没关系，只能在自己电脑上用也行。反正全世界目前只有一个用户，他想要什么，你大致知道。\n\n比较麻烦的是，这位用户一上手，需求就多了。",
+      "story_en": "Most of your daytime inventions live for about five seconds. “If only there were something that could…” Then somebody interrupts and there goes the invention.\n\nAt night you get to finish the thought and hand it to Dango. Your first release can be ugly and run on just one machine. You know your sole user pretty well. Unfortunately, that user has a lot of feature requests.",
+      "match": "MFSO",
+      "match_line_zh": "细节狂魔很乐意接手你的初版，尤其是那些你打算以后再说的地方。",
+      "match_line_en": "The Perfectionist is particularly interested in the parts you marked “later.”"
+    },
+    "HBPL": {
+      "name_zh": "连续创业者",
+      "name_en": "Serial Founder",
+      "roast_zh": "你说的“回头有空试试”，通常是指今天下午。",
+      "roast_en": "When you say “someday,” you usually mean this afternoon.",
+      "story_zh": "别人说“这个应该挺好玩的”，一般到这儿，话题就算聊完了。你有时候会在十几分钟以后突然接上一句，“你说的那个，要是做成这样呢？”\n\n你喜欢一件事刚开始的那几天。名字随便起，样子先凑合，几个团子各试各的。上午还觉得其中一个主意最有前途，吃过午饭，隔壁那个也有点意思。\n\n至于手上到底有几个项目，得看怎么算。已经做出来的算，正在做的也算。还有几个好久没碰了，但你上个礼拜刚给它们想好了新名字。",
+      "story_en": "Ten minutes after everyone has moved on from an interesting idea, you turn your screen around. “Did you mean something like this?”\n\nYou love those first few days with several prototypes on the go. How many projects are active depends on whether you count the ones you haven’t touched in months but just thought of new names for.",
+      "match": "MFPL",
+      "match_line_zh": "你同时试了三个点子，人形快捷键发现其中两件事能共用一个按钮。",
+      "match_line_en": "The Human Shortcut spotted a way for two of your three prototypes to share a button."
+    },
+    "HBPO": {
+      "name_zh": "睡后收入家",
+      "name_en": "Sleep-Money Mogul",
+      "roast_zh": "你最高产的时间，是你睡着的时候。",
+      "roast_en": "You’re at your most productive when you’re asleep.",
+      "story_zh": "睡前最怕什么？困得睁不开眼了，突然想起来，今晚还没给团子安排活。\n\n早上醒来，你有种拆快递的快乐。昨晚还只是个念头，睡了一觉，已经有了个能打开、能点、甚至能挑出毛病的初版。醒来摸到手机，先看任务跑到哪了，再看几点。碰上做得好的那天，你会赖在床上把它从头看到尾，连牙都顾不上刷。\n\n当然，也有过一觉睡醒，发现昨晚那段交代得极其周全、连出错了怎么办都写清楚的长消息，还好端端地躺在输入框里。忘点发送了。",
+      "story_en": "There’s a particular kind of panic that hits just as you’re drifting off. You’ve forgotten to give Dango something to do tonight.\n\nYou love getting deliveries in the morning. Something that was barely an idea at bedtime now opens, responds to clicks and even has a few flaws you can put your finger on. You reach for your phone to check the run before you check the time. On a good day you read the whole thing under the covers.\n\nThen there are mornings when you find last night’s beautifully detailed instructions, complete with a contingency plan, sitting right where you left them. In the message box.",
+      "match": "MFPO",
+      "match_line_zh": "你睡前派出去的几份活，千手观音已经挨个看过一遍了。",
+      "match_line_en": "The Multitasker has checked each of the jobs you left running overnight."
+    },
+    "HFSL": {
+      "name_zh": "扫地僧",
+      "name_en": "Sweeping Sage",
+      "roast_zh": "这儿我熟。上次也是我改的。",
+      "roast_en": "I know this part. I changed it last time.",
+      "story_zh": "一套东西用久了，你会记得一些很零碎的事。\n\n比如那个看起来完全多余的选项，为什么一直没人删。又比如有个地方，平时怎么改都行，唯独月底那两天最好别碰。\n\n小修小补你通常让团子自己去弄。偶尔它也会跟你商量，“我看这里可以简化一下。”你读到一半，慢慢想起了几年前一个相当漫长的星期五。\n\n当年提议简化这里的那个人，也是你。",
+      "story_en": "You remember why that seemingly useless setting is still there and why nobody should touch a particular formula at the end of the month.\n\nWhen Dango suggests a simple cleanup, you’re halfway through the proposal before you remember a very long Friday a few years ago. You were the one who suggested the cleanup that time, too.",
+      "match": "MBSL",
+      "match_line_zh": "独立导演想重做开头，正好你还记得上一版为什么要留那几秒。",
+      "match_line_en": "The Indie Director wants a new opening. You remember why the old one needed those extra seconds."
+    },
+    "HFSO": {
+      "name_zh": "救火队长",
+      "name_en": "Fire Chief",
+      "roast_zh": "先别动。谁手里还有昨天那份能用的？",
+      "roast_en": "Hold on. Who still has yesterday’s working copy?",
+      "story_zh": "平时群里几十条消息过去，你未必回一个表情。可到了半夜，有人试探着问一句“还有人醒着吗”，你往往连招呼都省了，直接问最后一次正常是什么时候。\n\n碰上这种事，你习惯先把能用的那一份找回来。至于哪儿出了问题，让团子顺着记录慢慢翻。有人一着急想把刚才的操作再做一遍，你赶紧腾出手来打两个字，别动。\n\n等东西恢复正常，大家互道晚安。你躺了一会儿，越想越清醒。\n\n它刚才到底怎么坏的？",
+      "story_en": "You can ignore a busy group chat for hours, but at midnight “Anyone awake?” gets an immediate “When did it last work?”\n\nYou get yesterday’s version back while Dango digs through the logs. Eventually everybody says goodnight. You lie there wide awake. What broke it in the first place?",
+      "match": "MBSO",
+      "match_line_zh": "陪读家长一直盯着团子，刚才出错前那一步还记得很清楚。",
+      "match_line_en": "The Homework Parent saw the exact step before everything went wrong."
+    },
+    "HFPL": {
+      "name_zh": "包租公",
+      "name_en": "The Landlord",
+      "roast_zh": "没什么大生意，手里就几套系统。",
+      "roast_en": "Nothing big. Just a few systems I look after.",
+      "story_zh": "你有好几个“平时不用怎么管”的项目。\n\n单拎出来看，确实都不怎么费事。老网站偶尔换张图，共享表格月底调个公式，还有个三年前顺手帮朋友做的小工具，每年过完年都得找你改一下年份。\n\n你很少郑重其事地宣布一个项目结束。只要还有人用，隔几个月回来修一修也挺好。交代团子几句，等它忙的时候去看看另一摊，回来点两下，给对方回个“好了”。\n\n麻烦在于，大家都只看得见你回的那两个字。于是渐渐地，每个人都觉得你最近应该挺闲的。",
+      "story_en": "An old site needs a photo, a spreadsheet needs a formula and a raffle app you made three years ago needs another prize category. Individually, none take much time.\n\nYou give Dango instructions, check on the next job and come back to reply “Done.” Everyone sees the one word. Everyone thinks you’ve got plenty of free time.",
+      "match": "MBPL",
+      "match_line_zh": "甲方爸爸一口气发来八条改动。你看了看，其中六条在设置里打个勾就行。",
+      "match_line_en": "The Client sent eight requests. Six of them are checkboxes."
+    },
+    "HFPO": {
+      "name_zh": "午夜操盘手",
+      "name_en": "Midnight Trader",
+      "roast_zh": "本来是来收盘的，结果又加仓了。",
+      "roast_en": "I came to close out my positions and ended up buying more.",
+      "story_zh": "夜里同时开着几个窗口的时候，你有一套自己的看盘习惯。\n\n有个窗口哗哗往外冒字，你瞟一眼就走了。另一个安安静静的，你反倒会停下来看看。按说刚才那一步，早该跑完了。\n\n你喜欢趁团子忙着的时候，把手里积了几天的小毛病分头处理掉。大的先放着跑，小的穿插着来。偶尔有两件事凑巧用得上同一份结果，你就把它从这个窗口倒腾到那个窗口。\n\n最容易让你晚睡的是只剩最后一个窗口的时候。干等着也挺无聊的，要不趁这会儿再修点什么？",
+      "story_en": "At night you skim the window full of scrolling text and linger on the silent one. That step should have finished a while ago.\n\nYou slot small fixes in between big ones and pass results from one window to another. The dangerous moment comes when only one is left. You might as well start another while you wait.",
+      "match": "MBPO",
+      "match_line_zh": "霸道总裁还在定今晚的优先级，你已经给每个窗口留好了位置。",
+      "match_line_en": "The Midnight CEO is deciding what comes first. You already have the windows lined up."
+    },
+    "MBSL": {
+      "name_zh": "独立导演",
+      "name_en": "Indie Director",
+      "roast_zh": "做得挺好的。就是有点不像我。",
+      "roast_en": "It’s good. It just doesn’t sound like me.",
+      "story_zh": "你对“做得很好”和“我会这么做”分得挺清楚。团子交上来的第一版，前者经常有，后者得碰运气。\n\n刚开始合作的时候，你很难跟它解释自己到底喜欢什么。你会找几份以前做过的东西给它看，特意指出其中一小段，说要的就是这个感觉。为了防止它理解得太具体，通常还得补一句，别照抄。\n\n跟团子来回磨同一件东西，你倒很有耐心。尤其是它慢慢摸到你的脾气以后，有些地方只要说一句“还是老样子”，它就知道该怎么做。\n\n所以你换新对话之前，多少会有点舍不得。",
+      "story_en": "You know the difference between a good first draft and something you would have made. You show Dango old work and point to the exact passage you mean, quickly adding “Don’t copy that.”\n\nAfter enough revisions, “the usual” starts working. That’s why you’re a little reluctant to start a new chat.",
+      "match": "HFSL",
+      "match_line_zh": "扫地僧知道哪些老规矩能动，你可以放心试个新开场。",
+      "match_line_en": "The Sweeping Sage knows which old rules you can bend for a new opening."
+    },
+    "MBSO": {
+      "name_zh": "陪读家长",
+      "name_en": "Homework Parent",
+      "roast_zh": "这道题我可没教过你啊！",
+      "roast_en": "Hang on, I never taught you that!",
+      "story_zh": "你嘴上常跟团子说“你先自己试试”，说完一般也不走。\n\n白天还好，手头有别的事，过一阵子再回来验收。到了晚上，你能从它开始琢磨第一步，一路看到它准备交卷。中间几次觉得它要走弯路了，字都打好了，又想看看它自己能不能绕回来。\n\n你很享受它突然开窍的那一下。前面来回讲了好几遍的地方，换个说法，它居然连后面几步一起想明白了。\n\n这时候你常常会多出一道题。也没什么实际用途，主要是想看看它到底是真懂了，还是刚才蒙对了。",
+      "story_en": "You say “Try it yourself” and then stay to watch. On a quiet evening you follow Dango’s entire train of thought, typing a hint and waiting to see if it finds its own way back.\n\nWhen the penny drops, you usually set one extra question. It serves no practical purpose. You just want to know if it really understood or guessed right.",
+      "match": "HFSO",
+      "match_line_zh": "救火队长留了一份能用的备份，今晚可以放心让团子自己试。",
+      "match_line_en": "The Fire Chief kept a working copy. Let Dango try it alone tonight."
+    },
+    "MBPL": {
+      "name_zh": "甲方爸爸",
+      "name_en": "The Client",
+      "roast_zh": "三个方案都挺好，能不能结合一下？",
+      "roast_en": "All three look good. Can we combine them?",
+      "story_zh": "你说“都行，你先做一个看看”的时候，心里真的是这么想的。直到团子把第一版摆到你面前，你才突然有了非常具体的意见。\n\n对你来说，看见一个现成的东西，远比对着空白页想象它有用。要是能有三份摆在一起，那就更好了。这边一句话显得生分，那边颜色又活泼得有点过头。光看其中任何一份，你还真说不清自己喜欢什么。\n\n团子偶尔也会误会你。比如改到第八版，它以为你终于决定用回第一版了。\n\n你明明说的是第一版的布局、第六版的颜色，还有刚才那句千万别改回去。",
+      "story_en": "You sincerely mean “Anything’s fine” until the first draft appears. Three drafts side by side are even better. Now you know exactly what sounds too stiff and which colors are too cheerful.\n\nBy round eight Dango thinks you want the first one back. You asked for the first layout, the sixth palette and please, please keep that last sentence.",
+      "match": "HFPL",
+      "match_line_zh": "包租公手里还有好几套旧方案，够你再挑一轮。",
+      "match_line_en": "The Landlord has enough old versions for another round of comparisons."
+    },
+    "MBPO": {
+      "name_zh": "霸道总裁",
+      "name_en": "Midnight CEO",
+      "roast_zh": "五分钟之内，我要看到这三个项目的全部进展。",
+      "roast_en": "Five minutes. I want an update on all three projects.",
+      "story_zh": "你说“我就问一下进度”，通常意味着接下来有几件事要重新安排。\n\n你喜欢把几个方案都摆在眼前。这个改个名字，那个试个新价格，剩下一个干脆做出来看看。夜里没人打断，你做决定尤其快，有时候上一个窗口刚收到“就这么定了”，下一个窗口已经让你有了更好的主意。\n\n你跟团子相处得不错。凌晨一点半，你临时决定把刚才定下来的事全推翻，它也只会回一句“好的”。\n\n偶尔你倒希望它能有点自己的意见。尤其是你问它“你觉得我刚才这两个决定，哪个更好”，它说两个都很有道理的时候。",
+      "story_en": "“Just checking in” usually means several things are about to change. You try a different name here, a new price there, and have another window build a prototype.\n\nAt 1:30 a.m. Dango happily reverses your last decision. Sometimes you wish it would push back a little, especially when it says both decisions made perfect sense.",
+      "match": "HFPO",
+      "match_line_zh": "午夜操盘手刚准备收盘，就收到了你那句“再试一个方案”。",
+      "match_line_en": "The Midnight Trader was about to close up when you asked for one more version."
+    },
+    "MFSL": {
+      "name_zh": "老中医",
+      "name_en": "The Old Doctor",
+      "roast_zh": "先别着急改，咱们得找到病根。",
+      "roast_en": "Don’t change it yet. Let’s find the cause.",
+      "story_zh": "同事说“它又坏了”，你听见的是那个“又”字。上次什么时候坏的？后来怎么好的？要是对方说“我也没干什么，它自己就好了”，你八成会把椅子往他那边挪一挪。\n\n你很享受事情慢慢说得通的过程。团子给出一个能用的办法，你还想拿昨天那份出过错的材料再试一次。万一它碰巧好了呢？这个疑问能跟着你去吃午饭。\n\n所以团子跟你汇报“问题已解决”的时候，最好先别把刚才那份坏的删掉。你一会儿还要看。",
+      "story_en": "Someone says “It broke again.” You hear “again.” When was the last time? What fixed it? If it went away by itself, you pull your chair closer.\n\nEven when Dango has a fix you want yesterday’s failing sample. What if it worked by accident? Dango had better keep the broken copy handy.",
+      "match": "HBSL",
+      "match_line_zh": "甩手掌柜把反复出错的步骤做成了一键复现，正好让你慢慢查。",
+      "match_line_en": "The Hands-Off Boss made the problem repeatable with one click. Now you can investigate."
+    },
+    "MFSO": {
+      "name_zh": "细节狂魔",
+      "name_en": "The Perfectionist",
+      "roast_zh": "甲方已经满意了。现在轮到我了。",
+      "roast_en": "The client’s happy. My turn.",
+      "story_zh": "你跟团子说得最多的一句话，很可能是“其他地方别动”。\n\n你有一种挺奇妙的能力，一件东西做到了九十分，剩下那十分在你眼里反而越来越显眼。白天忙起来倒还好，到了晚上，白天觉得可以凑合的地方，怎么越看越不顺眼了。\n\n你很喜欢让团子把修改前后的两个版本摆在一起。有时候盯着看了半天，觉得还是原来的好。换回去以后，又觉得刚才那个其实也有它的道理。\n\n团子偶尔会主动建议你，当前版本已经足够完善，可以考虑投入使用了。\n\n你一般会很客气地回复它。\n\n“嗯，我知道。你先把刚才那个版本调出来。”",
+      "story_en": "You know exactly when something is ready to deliver. When to stop editing is a different question. At night you save a copy and tell Dango, “Let’s try something. Leave the original alone.”\n\nSometimes two words or half a beat make all the difference. Your computer has several files called “Final.” For the real one, look for “Send this one.”",
+      "match": "HBSO",
+      "match_line_zh": "深夜发明家把第一版交给你时，特意留了份原件。",
+      "match_line_en": "The Midnight Inventor saved a copy before handing you the prototype."
+    },
+    "MFPL": {
+      "name_zh": "人形快捷键",
+      "name_en": "Human Shortcut",
+      "roast_zh": "你刚才那十二步，以后按这一下就行。",
+      "roast_en": "Those twelve steps you just did? Press this instead.",
+      "story_zh": "有句话很容易引起你的注意。“其实也不麻烦，每次复制过来就行了。”\n\n你对“复制过来”没什么意见。你比较在意“每次”。\n\n自己干活的时候也一样。几个窗口之间来回倒腾两趟，你就开始琢磨，既然它们几个都在我电脑里，为什么非得由我来传话？\n\n于是原本各干各的几个团子，渐渐就得学会用同一套名字，往同一个地方放东西，顺便看懂隔壁刚才交了什么。\n\n这套办法偶尔也有个小小的麻烦。隔了几个月，有人问你手动怎么弄，你得先让团子查一下。",
+      "story_en": "“Just copy it across every time.” You’re fine with copying. It’s the “every time” that gets you.\n\nSoon all your Dangos are using the same names and reading each other’s files. Months later someone asks how to do it manually. You have to ask Dango.",
+      "match": "HBPL",
+      "match_line_zh": "连续创业者又开了三个项目，正好试试你的新捷径。",
+      "match_line_en": "The Serial Founder has three fresh projects to try your shortcut on."
+    },
+    "MFPO": {
+      "name_zh": "千手观音",
+      "name_en": "The Multitasker",
+      "roast_zh": "每个窗口都觉得，我一直在陪它。",
+      "roast_en": "Every window thinks it has my undivided attention.",
+      "story_zh": "你很少安安静静地等一个团子把事情做完。\n\n趁它还在忙的工夫，你会去隔壁看看刚才那处改得怎么样了。看着看着，顺手又提了两条意见。回来的路上，发现另一个窗口也交差了。\n\n你对每个窗口的记忆力好得有点出奇。哪个地方刚才已经改过了，哪个方案试过不行，甚至哪个团子上次也犯过同样的错误，你都还有印象。\n\n到了晚上，这种状态尤其明显。几个团子轮流交作业，你轮流批改，彼此之间配合得相当默契。\n\n偶尔也会出现几个团子同时干完的情况。\n\n这时候你才意识到，整个团队里唯一不能并行工作的，好像是自己。",
+      "story_en": "While one Dango works, you check the next fix, leave two comments and notice another window is ready. Somehow you remember which approach failed where, and who made the same mistake last time.\n\nAt night the Dangos take turns handing in work and you take turns reviewing it. Occasionally they all finish together. That’s when you realize the only member of the team who can’t work in parallel is you.",
+      "match": "HBPO",
+      "match_line_zh": "睡后收入家临睡前安排好了几路任务。你刚好有空，挨个去看了一眼。",
+      "match_line_en": "The Sleep-Money Mogul queued the overnight jobs. You just happened to check every single one."
+    }
+  }
+}

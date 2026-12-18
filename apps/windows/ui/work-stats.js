@@ -133,12 +133,19 @@ function roleWindow(m, days, now) {
   const crew = [...groups.values()].sort((x,y)=>y.ms-x.ms);
   for (const r of crew) r.share = r.ms / total;
   const dims = period.dims.map(d => ({...d}));
-  const d = dims.find(d => d.id === "range");
-  d.roles = crew.filter(r => r.id !== "other" && r.share >= d.role_share_min).length;
-  d.winner = Number(d.roles >= d.min_roles);
+  // Sessions already merge overlapping turns. Count each wall-clock interval once,
+  // including live activity, exactly as the parallel-time chart does.
+  const stats = typeof module === "undefined" ? parallelStats : require("./parallel.js").parallelStats;
+  const d = dims.find(d => d.id === "parallel");
+  const result = {...m.boss, ...period, code:null, dims, crew, total};
+  if (!d || !period.turns) return result;
+  const {active, overlap, rate} = stats(m.parallel.sessions, period.from, now);
+  if (!active) return result;
+  d.values = [active - overlap, overlap];
+  d.winner = Number(rate >= d.threshold);
   d.letter = d.letters[d.winner];
-  d.humanTime = true;
-  return {...m.boss, ...period, ...period.variants[d.letter], dims, crew, total};
+  d.pct = d.values[d.winner] / active;
+  return {...result, ...period.variants[d.letter]};
 }
 
 if (typeof module !== "undefined") module.exports.roleWindow = roleWindow;

@@ -20,7 +20,7 @@ function toggleBoss(open) {
 }
 
 function bossRule(d) {
-  const threshold = d.id === "range" ? "" : abtiPercent(d.threshold);
+  const threshold = abtiPercent(d.threshold);
   switch (d.id) {
     case "hands_off":
       return L(`每轮调用工具至少 ${d.min_tools} 次，或使用子 Agent，就算放权。放权回合占比超过 ${threshold} 时判为 H，否则为 M。`,
@@ -33,58 +33,45 @@ function bossRule(d) {
       return L(`按回合开始的本地时间划分，${hours} 算夜间。夜间估算人工工时占比超过 ${threshold} 时判为 O，否则为 L。`,
         `Turns starting at ${hours} local time count as night. Above ${threshold} of estimated human hours at night gives O, otherwise L.`);
     }
-    case "range":
-      if (d.humanTime) return L(`按本期已结束回合的等效人工工时计算，按业务目标归类。至少 ${d.min_roles} 个职业各占 ${abtiPercent(d.role_share_min)} 或以上为跨界。其他计入总时长，不计入达标数。`,
-        `Estimated human hours by purpose for turns completed in this period. Generalist requires ${d.min_roles} roles at ≥ ${abtiPercent(d.role_share_min)} each. Other cannot qualify.`);
-      return L(`按估算人工价值统计。至少 ${d.min_roles} 个角色各占 ${abtiPercent(d.role_share_min)} 或以上为跨界，否则为专精。“其他”不计入达标数。`,
-        `Generalist needs ${d.min_roles} or more roles each worth at least ${abtiPercent(d.role_share_min)} of total value. Other is excluded.`);
+    case "parallel":
+      return L(`至少两路会话同时工作的时长 ÷ 有会话工作的时长。达到 ${threshold} 为 P，否则为 S。同一会话只计一次，等待授权时间不计入。`,
+        `Time with two or more active sessions divided by time with any activity. At least ${threshold} gives P, otherwise S. Each session counts once. Approval waits are excluded.`);
   }
 }
 
-function roleBreakdown(d, crew) {
-  if (d.humanTime) return crew.map(r => roleButton(r,d)).join("");
-  return crew.map((role) => {
-    const qualifies = role.id !== "other" && role.share >= d.role_share_min;
-    return `<div class="abti-role ${qualifies ? "qualifies" : ""}" title="${esc(role.name)} · ${fmtUSD(role.usd)}">
-      <span>${esc(role.name)} ${qualifies ? "✓" : ""}</span>
-      <div><i style="width:${100 * role.share}%"></i><b style="left:${100 * d.role_share_min}%"></b></div>
-      <strong>${abtiPercent(role.share)}</strong></div>`;
-  }).join("");
-}
-
-function dimensionCard(d, crew) {
-  const range = d.id === "range";
+function dimensionCard(d) {
+  const parallel = d.id === "parallel";
   const title = {
     hands_off: L("管理风格", "Delegation"), build: L("工作性质", "Work style"),
-    range: L("工作范围 · 等效人工工时", "Range · human equivalent"), hours: L("作息习惯 · 估算工时", "Hours · estimated"),
+    parallel: L("调度风格 · 会话并行率", "Parallel sessions"), hours: L("作息习惯 · 估算工时", "Hours · estimated"),
   }[d.id];
   const unit = d.id === "build" ? L(" 行", " lines") : L(" 轮", " turns");
-  const amount = (v) => d.id === "hours" ? (v / 60).toFixed(1) + L(" 小时", " h") : abtiNumber(v) + unit;
-  const hasData = range ? crew.length > 0 : d.values[0] + d.values[1] > 0;
+  const amount = (v) => parallel ? elapsed(v) : d.id === "hours" ? (v / 60).toFixed(1) + L(" 小时", " h") : abtiNumber(v) + unit;
+  const hasData = d.values[0] + d.values[1] > 0;
   const sides = d.names.map((name, i) => {
     const ratio = d.winner === i ? d.pct : 1 - d.pct;
+    const pct = abtiPercent(ratio);
+    const nearCut = parallel && !d.winner && pct === abtiPercent(i ? d.threshold : 1 - d.threshold);
+    const shown = nearCut ? (i ? "&lt;" : "&gt;") + pct : pct;
     return `<span class="${d.winner === i ? "chosen" : ""}">${esc(d.letters[i])} ${esc(name)}
-       ${!range && hasData ? `<b>${abtiPercent(ratio)}</b>` : ""}</span>`;
+       ${hasData ? `<b>${shown}</b>` : ""}</span>`;
   });
-  const meter = range
-    ? `<div class="abti-cells">${Array.from({length: Math.max(d.roles, d.cells)}, (_, i) =>
-      `<i class="${i < d.roles ? "filled" : ""} ${i === d.min_roles - 1 ? "cut" : ""}"></i>`).join("")}</div>`
-    : `<div class="abti-track"><i style="width:${d.pct * 100}%;${d.winner ? "right" : "left"}:0"></i>
-         <b style="left:${100 * (d.id === "hours" ? 1 - d.threshold : d.threshold)}%"></b></div>`;
-  const numbers = range
-    ? L(`${d.roles} 个角色达标 · 每个占比 ≥ ${abtiPercent(d.role_share_min)}`, `${d.roles} roles ≥ ${abtiPercent(d.role_share_min)} each`)
-    : d.values.map((v) => `<span>${amount(v)}</span>`).join("");
+  // The chosen side grows inward. P and O are measured from the right.
+  const cut = parallel || d.id === "hours" ? 1 - d.threshold : d.threshold;
+  const meter = `<div class="abti-track"><i style="width:${d.pct * 100}%;${d.winner ? "right" : "left"}:0"></i>
+    <b style="left:${100 * cut}%"></b></div>`;
+  const numbers = d.values.map(v => `<span>${amount(v)}</span>`).join("");
   const open = expandedDims.has(d.id);
-  const card = el(`<section class="dimension ${d.id}">
+  const card = el(`<section class="dimension ${parallel ? "session-mode" : d.id}">
     <button class="dim-toggle" aria-expanded="${open}" aria-controls="why-${d.id}">
       <span class="row between dim-head"><strong>${title}</strong>
-      <span>${range ? L("角色占比", "Role shares") : L("判定规则", "Scoring")} ${open ? "▴" : "▾"}</span></span>
+      <span>${L("判定规则", "Scoring")} ${open ? "▴" : "▾"}</span></span>
       <span class="row between dim-sides">${sides.join("")}</span>
       ${hasData ? meter : ""}
       <span class="row between dim-counts">${hasData ? numbers : L("暂无可计算的记录", "No measurable activity yet")}</span>
     </button>
     <div class="dim-more" id="why-${d.id}" ${open ? "" : "hidden"}>
-      ${range ? roleBreakdown(d, crew) : ""}<div>${esc(bossRule(d))}</div>
+      <div>${esc(bossRule(d))}</div>
     </div></section>`);
   const toggle = card.querySelector("button");
   toggle.onclick = () => {
@@ -93,7 +80,7 @@ function dimensionCard(d, crew) {
     if (show) expandedDims.add(d.id); else expandedDims.delete(d.id);
     more.hidden = !show;
     toggle.setAttribute("aria-expanded", String(show));
-    toggle.querySelector(".dim-head span").textContent = (range ? L("角色占比", "Role shares") : L("判定规则", "Scoring")) + (show ? " ▴" : " ▾");
+    toggle.querySelector(".dim-head span").textContent = L("判定规则", "Scoring") + (show ? " ▴" : " ▾");
     fitWindow();
     if (show) requestAnimationFrame(() => card.scrollIntoView({ block:"nearest" }));
   };
@@ -106,7 +93,7 @@ function renderBoss(b) {
   const page = el(`<section class="abti">
     <div class="row between abti-top">
       <button class="abti-back">‹ ${L("返回", "Back")}</button>
-      <strong>${L("ABTI 人格详情", "ABTI breakdown")} ${b.windows ? range+L(" 天","d") : ""}</strong>
+      <strong>${L("AMTI 人格详情", "AMTI breakdown")} ${b.windows ? range+L(" 天","d") : ""}</strong>
       <button class="round-btn" aria-label="${L("收起","Close")}">${CHEVRON}</button>
     </div>
     <div class="row abti-summary">
@@ -120,7 +107,17 @@ function renderBoss(b) {
   page.querySelector(".atlas-open").onclick = () => openAtlas(b.code);
   page.querySelector(".abti-back").onclick = () => toggleBoss(false);
   page.querySelector(".round-btn").onclick = () => invoke("close_panel");
-  for (const d of b.dims) page.append(dimensionCard(d,b.crew));
+  for (const d of b.dims) page.append(dimensionCard(d));
+  if (b.crew.length) {
+    const shares = el(`<details class="role-shares" ${expandedDims.has("roles") ? "open" : ""}><summary>${L("职业占比 · 等效人工工时","Role shares · human effort")}</summary>
+      ${b.crew.map(roleButton).join("")}</details>`);
+    shares.ontoggle = () => {
+      if (!shares.isConnected) return;
+      if (shares.open) expandedDims.add("roles"); else expandedDims.delete("roles");
+      fitWindow();
+    };
+    page.append(shares);
+  }
   bindRoles(page);
   content.append(page);
   fitWindow();
@@ -129,11 +126,10 @@ function renderBoss(b) {
 let selectedRole = "", roleScroll = 0;
 const roleName = id => workName(model,id,"role");
 
-function roleButton(r, d) {
-  const ok = r.id !== "other" && r.share >= d.role_share_min;
-  return `<button class="abti-role ${ok ? "qualifies" : ""}" data-role="${esc(r.id)}">
-    <span>${esc(roleName(r.id))} ${ok ? "✓" : ""}</span>
-    <div><i style="width:${100*r.share}%"></i><b style="left:${100*d.role_share_min}%"></b></div>
+function roleButton(r) {
+  return `<button class="abti-role" data-role="${esc(r.id)}">
+    <span>${esc(roleName(r.id))}</span>
+    <div><i style="width:${100*r.share}%"></i></div>
     <span>${esc(elapsed(r.ms))}</span><strong>${abtiPercent(r.share)} ›</strong></button>`;
 }
 

@@ -393,13 +393,13 @@ function render() {
   }
   if (inWork && m.parallel) return renderWork(m, savedListScroll);
   const windowStats = roleWindow(m,range,nowMs());
-  const b = windowStats || m.boss;
+  const b = windowStats;
   if (selectedRole && windowStats) {
     const r = b.crew.find(r => r.id === selectedRole);
     if (r?.ms) return renderRole(b,r);
     selectedRole = "";
   }
-  if (inBoss && b?.dims && (!windowStats || b.total)) return renderBoss(b);
+  if (inBoss && b?.code) return renderBoss(b);
   inBoss = false;
   const today = m.today || {}, week = m.week || {}, month = m.month || {}, total = m.total || {};
   const days = (m.character && m.character.days_together) || 0;
@@ -436,12 +436,12 @@ function render() {
     <div class="s">${num(c, "cost") >= 0.01 ? "≈" + fmtUSD(c.cost) + " · " + fmtLev(c.usd, c.cost) : fmtHours(num(c, "hours"))}</div></div>`).join("")}</div>`));
 
   // Period dimensions and lifetime economic indicators.
-  if (b?.code && (!windowStats || b.total)) {
-    const margin = L("历史压榨率 ", "Lifetime margin ") + ((b.margin || 0) * 100).toFixed(1) + "%";
+  if (b?.code) {
+    const margin = L("压榨率 ", "Margin ") + ((b.margin || 0) * 100).toFixed(1) + "%";
     const full = margin + (b.margin_tier ? " · " + b.margin_tier : "");
     const box = el(`<div class="boss"><img src="art/scene/T-${esc(b.code)}.png" alt="">
-      <div class="body"><div class="name"><div><b>${esc(b.code)} </b><span>${esc(b.name)}</span></div><em>${b.dims ? L("ABTI 详情 ›","ABTI details ›") : "ABTI"}</em></div>
-      <div class="pills"><span class="pill dark">${esc(L("历史"+b.scale + "级", "Lifetime "+b.scale + " tier"))}</span><span class="pill">${esc(full)}</span></div>
+      <div class="body"><div class="name"><div><b>${esc(b.code)} </b><span>${esc(b.name)}</span></div><em>${b.dims ? L("AMTI 详情 ›","AMTI details ›") : "AMTI"}</em></div>
+      <div class="pills" title="${L("规模和压榨率按全部记录计算", "Scale and margin use all recorded activity")}"><span class="pill dark">${esc(L(b.scale + "级", b.scale + " tier"))}</span><span class="pill">${esc(full)}</span></div>
       <div class="roast">${esc(b.roast)}</div></div></div>`);
     if (b.dims) {
       box.tabIndex = 0;
@@ -476,7 +476,7 @@ function render() {
   content.append(ranges);
 
   // 6. The roster: each job of the window, styled by its state.
-  if (windowStats && b.total && b.code) content.insertBefore(ranges,content.querySelector(".boss"));
+  if (b?.code) content.insertBefore(ranges,content.querySelector(".boss"));
   const jobs = windowStats ? b.crew.map(j=>({...j,name:roleName(j.id)})) : ((range === 1 ? m.jobs_1d : range === 7 ? m.jobs_7d : m.jobs) || []).filter((j) => j.usd > 0);
   const stateOf = (id) => {
     if (live.running.some((s) => s.job === id)) return "working";

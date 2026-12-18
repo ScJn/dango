@@ -314,8 +314,14 @@ pub fn result(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<Value
     result_for(conn, tz, cfg, now, &all)
 }
 
-// Reuse the same ordered turn scan as the lifetime report. The Windows
-// panel selects S/G using equivalent human minutes of completed turns.
+// The Windows panel selects S/P from the same live spans as its chart.
+// Keep the lifetime and historical reports on their original S/G scale.
+fn parallel_guide() -> &'static Value {
+    static GUIDE: OnceLock<Value> = OnceLock::new();
+    GUIDE.get_or_init(|| serde_json::from_str(include_str!("../../../assets/abti-parallel.json"))
+        .expect("assets/abti-parallel.json"))
+}
+
 pub(crate) fn widget_results(conn: &Connection, tz: Tz, cfg: &Config, now: i64) -> Result<(Value, Value)> {
     let all = turns(conn, 0, i64::MAX)?;
     let result = result_for(conn, tz, cfg, now, &all)?;
@@ -325,12 +331,18 @@ pub(crate) fn widget_results(conn: &Connection, tz: Tz, cfg: &Config, now: i64) 
         let first = tz.date(now) - Duration::days(days - 1);
         let from = midnight(tz, first);
         let period = &all[all.partition_point(|t| t.end < from)..];
-        let Letters { code, dims, .. } = letters(period, tz, lang);
+        let Letters { code, mut dims, .. } = letters(period, tz, lang);
+        let guide = parallel_guide();
+        let parallel = &guide["dimensions"]["parallel"];
+        dims[2] = json!({
+            "id": "parallel", "letters": parallel["letters"], "threshold": parallel["threshold"],
+            "names": [pair_name(parallel, 0, lang), pair_name(parallel, 1, lang)]
+        });
         let mut variants = json!({});
-        for letter in ["S", "G"] {
+        for letter in ["S", "P"] {
             let mut key = code.clone();
             key.replace_range(2..3, letter);
-            let ty = &config()["types"][&key];
+            let ty = &guide["types"][&key];
             variants[letter] = json!({"code":key,"name":txt(ty,"name",lang),"roast":txt(ty,"roast",lang)});
         }
         windows[days.to_string()] = json!({"since":day_key(first),"from":from,

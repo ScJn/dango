@@ -100,10 +100,11 @@ test("at most 15 rows even before AI runs, without hiding time or dropping items
 });
 const {roleWindow} = require("../ui/work-stats.js");
 function dashboard(tasks) {
-  const period = {from:0, dims:[{id:"range",min_roles:3,role_share_min:.1,letters:["S","G"]}],
-    variants:{S:{code:"MBSL"},G:{code:"MBGL"}}};
+  const period = {from:0,turns:tasks.length,
+    dims:[{id:"parallel",...require("../../../assets/abti-parallel.json").dimensions.parallel}],
+    variants:{S:{code:"MBSL"},P:{code:"MBPL"}}};
   return {boss:{windows:{1:{...period,from:90},7:period,30:{...period,from:-10}}},
-    parallel:{sessions:[{key:1,tasks}]}};
+    parallel:{sessions:[{key:1,tasks,spans:[[0,100]]}]}};
 }
 test("job shares use completed human effort regardless of AI duration and rates",()=>{
   const m = dashboard([
@@ -119,11 +120,9 @@ test("job shares use completed human effort regardless of AI duration and rates"
   assert.equal(week.crew[0].share,.6);
   assert.equal(week.crew.find(r=>r.id==="fin").share,.2);
   assert.equal(week.total,100*60000);
-  assert.equal(week.code,"MBGL");
-  assert.equal(week.dims[0].roles,3);
+  assert.equal(week.code,"MBSL");
   assert.equal(roleWindow(m,1,100).total,20*60000);
   assert.equal(roleWindow(m,1,100).code,"MBSL");
-  assert.equal(roleWindow(m,7,99).dims[0].roles,2);
   assert.equal(roleWindow(m,7,99).code,"MBSL");
   assert.equal(roleWindow(m,1,89).crew.length,0);
 });
@@ -139,4 +138,23 @@ test("estimated effort includes completed turns without spans and ignores unfini
   assert.equal(b.crew[0].tasks.length,2);
   assert.equal(b.crew[0].tasks.reduce((n,t)=>n+t.ms,0),b.total);
   assert.equal(workStats(m.parallel.sessions,0,10).total,8);
+});
+
+test("parallel personality uses the chart's active time, including the exact 20% boundary",()=>{
+  const m = dashboard([task([[0,100]],{end:80,human_minutes:60})]);
+  const lanes = m.parallel.sessions;
+  lanes.push({key:2,spans:[[0,19]],tasks:[]});
+  assert.equal(roleWindow(m,7,100).code,"MBSL");
+  lanes[1].spans=[[0,20]];
+  lanes.push({key:3,spans:[[3,12]],tasks:[]});
+  const b=roleWindow(m,7,100);
+  assert.equal(b.code,"MBPL");
+  assert.equal(b.dims[0].pct,.2);
+  assert.deepEqual(b.dims[0].values,[80,20]);
+  assert.equal(b.crew[0].share,1);
+  assert.equal(roleWindow(m,1,100).code,"MBSL");
+  assert.equal(roleWindow(m,30,40).code,"MBPL");
+  assert.equal(roleWindow(m,7,0).code,null);
+  m.boss.windows[7].turns=0;
+  assert.equal(roleWindow(m,7,100).code,null);
 });

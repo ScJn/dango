@@ -145,7 +145,7 @@ body.page #wrap { position: relative; inset: auto; width: 440px; margin: 12px; }
 .desk-pages { justify-content: center; font: 12px var(--mono); gap: 10px; margin-bottom: 8px; }
 .desk-pages button { background: var(--tile); border-radius: 100%; width: 26px; height: 26px; font-size: 17px; }
 
-/* ABTI details */
+/* AMTI details */
 .boss[role=button] { cursor: pointer; }
 .boss[role=button] .name em { color: var(--brand); font: 600 11px var(--sans); }
 .boss[role=button]:hover { box-shadow: inset 0 0 0 1.5px var(--brand); }
@@ -159,11 +159,11 @@ body.page #wrap { position: relative; inset: auto; width: 440px; margin: 12px; }
 .abti-summary span, .dim-counts, .dim-head span, .dim-more { font: 11.5px/1.6 var(--sans); color: var(--secondary); }
 .dimension { border-radius: 18px; background: var(--tile); margin-top: 9px; --accent:#3868ce; scroll-margin-top: 58px; }
 .dimension.build { --accent: #078065; }
-.dimension.range { --accent: #8550c5; }
+.dimension.session-mode { --accent: #8550c5; }
 .dimension.hours { --accent: #b45615; }
 .dark .dimension { --accent:#86afff; }
 .dark .dimension.build { --accent:#52dfbb; }
-.dark .dimension.range { --accent:#c399ff; }
+.dark .dimension.session-mode { --accent:#c399ff; }
 .dark .dimension.hours { --accent:#ffad65; }
 .dim-toggle { display: block; background: transparent; border: none; color: var(--ink); width: 100%; padding: 11px 16px 10px; cursor: pointer; text-align: left; border-radius: inherit; }
 .dim-toggle:hover .dim-head span { color: var(--accent); }
@@ -171,22 +171,15 @@ body.page #wrap { position: relative; inset: auto; width: 440px; margin: 12px; }
 .dim-sides { margin-top: 7px; color: var(--secondary); font: 550 14px var(--sans); }
 .dim-sides b { font: bold 15px var(--mono); }
 .chosen { color: var(--accent); font-weight: 700; }
-.abti-track, .abti-cells { height: 8px; margin: 7px 0 4px; }
+.abti-track { height: 8px; margin: 7px 0 4px; }
 .abti-track, .abti-role div { position: relative; border-radius: 6px; background: var(--bar); }
 .abti-track i, .abti-role i { position: absolute; height: 100%; border-radius: inherit; background: var(--accent); }
-.abti-track b, .abti-role b, .abti-cells .cut::after { position: absolute; width: 2px; background: var(--ink); top: -2px; bottom: -2px; border-radius: 2px; }
-.abti-cells { display: flex; gap: 4px; }
-.abti-cells i { flex: 1; background: var(--bar); border-radius: 3px; position: relative; }
-.abti-cells .filled { background: var(--accent); }
-.abti-cells .cut::after { content: ""; right: -3px; }
+.abti-track b { position: absolute; width: 2px; background: var(--ink); top: -2px; bottom: -2px; border-radius: 2px; }
 .dim-more { padding: 0 16px 13px; }
 .abti-role { display: grid; grid-template-columns: 104px 1fr 64px; align-items: center; gap: 5px; font: 12px/23px var(--sans); }
 .abti-role div { height: 6px; }
 .abti-role strong { font: 600 12px var(--mono); text-align: right; }
 .abti-role i { min-width: 1px; background: var(--secondary); }
-.abti-role.qualifies { color: var(--accent); font-weight: 600; }
-.abti-role.qualifies i { background: var(--accent); }
-.abti-role + div:not(.abti-role) { margin-top: 7px; }
 
 .role-overview, .role-summary { margin: 0 0 12px; padding: 10px 14px; font: 12px/20px var(--sans); background: var(--tile); border-radius: 14px; }
 .role-overview span, .role-summary div { color: var(--secondary); }
@@ -199,3 +192,6 @@ button.abti-role span:nth-of-type(2) { font: 11px var(--mono); color: var(--seco
 .role-task strong { overflow-wrap: anywhere; }
 .role-task b { white-space: nowrap; margin-left: 10px; color: var(--brand); }
 .role-task .sec { margin-top: 4px; font: 11px/16px var(--sans); }
+.role-shares { margin-top:9px; padding:12px 16px; border-radius:18px; background:var(--tile); }
+.role-shares summary { cursor:pointer; font:650 13px var(--sans); }
+.role-shares[open] summary { margin-bottom:8px; }

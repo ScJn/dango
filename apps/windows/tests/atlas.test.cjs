@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {types, dimensions} = require("../../../assets/abti.json");
+const {types, dimensions} = require("../../../assets/abti-parallel.json");
 
 test("all 16 personality combinations have artwork and a reciprocal match", () => {
   const codes = dimensions.order.reduce((prefixes, key) =>
@@ -13,7 +13,14 @@ test("all 16 personality combinations have artwork and a reciprocal match", () =
     const partner = types[code].match;
     assert.notEqual(partner, code);
     assert.equal(types[partner].match, code);
-    assert.ok(fs.existsSync(path.resolve(__dirname, "../../widget/assets/abti/scene", "T-"+code+".png")), code);
+    const oldCode = code.replace("P","G");
+    const renamed = types[code].name_zh !== require("../../../assets/abti.json").types[oldCode].name_zh;
+    for (const kind of ["icon","scene"]) {
+      const root = path.resolve(__dirname, "../../widget/assets/abti");
+      const file = renamed && code !== "MFPO" ? path.join(root,"parallel",kind,"T-"+code+".png")
+        : path.join(root,kind,"T-"+(renamed ? code : oldCode)+".png");
+      assert.ok(fs.existsSync(file), file);
+    }
   }
 });
 
